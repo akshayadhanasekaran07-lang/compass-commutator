@@ -42,6 +42,7 @@
     MENU: "menu",
     PLAYING: "playing",
     PAUSED: "paused",
+    LEVEL_COMPLETE: "levelcomplete",
     GAME_OVER: "gameover",
   });
 
@@ -49,6 +50,7 @@
     [GAME_STATES.MENU]: "Menu",
     [GAME_STATES.PLAYING]: "Playing",
     [GAME_STATES.PAUSED]: "Paused",
+    [GAME_STATES.LEVEL_COMPLETE]: "Complete",
     [GAME_STATES.GAME_OVER]: "Game Over",
   };
 
@@ -58,6 +60,7 @@
   const LEVELS = [
     {
       name: "Level 1 — Calm Waters",
+      targetScore: 50,
       starSpeed: 115,
       hazardSpeed: 135,
       starRate: 0.95,
@@ -73,6 +76,7 @@
     },
     {
       name: "Level 2 — Trade Winds",
+      targetScore: 100,
       starSpeed: 145,
       hazardSpeed: 180,
       starRate: 0.82,
@@ -91,6 +95,7 @@
     },
     {
       name: "Level 3 — Tempest Sea",
+      targetScore: 150,
       starSpeed: 175,
       hazardSpeed: 230,
       starRate: 0.72,
@@ -462,6 +467,23 @@
         spawnParticles(s.x, s.y, "#f2cf7e", 10);
         playTone(660, 0.09, "triangle", 0.05);
         stars.splice(i, 1);
+
+        const lvl = getCurrentLevel();
+        if (score >= lvl.targetScore) {
+          setGameState(GAME_STATES.LEVEL_COMPLETE);
+          const hasNext = selectedLevel < LEVELS.length - 1;
+          showOverlay(
+            "Level Complete!",
+            hasNext
+              ? `${lvl.name} cleared! Ready for the next sea chart?`
+              : "You conquered all three sea charts!",
+            hasNext ? "▶ Next Level" : "▶ Play Again",
+            `Score: ${score} / ${lvl.targetScore}`,
+            "🏆"
+          );
+          playTone(880, 0.18, "triangle", 0.06);
+          return;
+        }
       } else if (s.y > HEIGHT + 30) {
         stars.splice(i, 1);
       }
@@ -1185,7 +1207,7 @@
     ctx.fillStyle = "#f2cf7e";
     ctx.font = "bold 11px system-ui, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText("LEVEL 1 GUIDE", x + 12, y + 19);
+    ctx.fillText(`LEVEL 1 GUIDE (${score}/${getCurrentLevel().targetScore})`, x + 12, y + 19);
 
     ctx.fillStyle = "#f5ebd1";
     ctx.font = "11px system-ui, sans-serif";
@@ -1301,8 +1323,12 @@
   });
 
   statusActionBtn.addEventListener("click", () => {
-    if (state === "paused") {
+    if (state === GAME_STATES.PAUSED) {
       togglePause();
+    } else if (state === GAME_STATES.LEVEL_COMPLETE && selectedLevel < LEVELS.length - 1) {
+      selectedLevel += 1;
+      levelCards.forEach((c) => c.classList.toggle("selected", Number(c.dataset.level) === selectedLevel));
+      startGame();
     } else {
       startGame();
     }
