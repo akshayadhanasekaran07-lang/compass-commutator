@@ -1165,6 +1165,37 @@
     }
   }
 
+  function drawLevel1Tutorial() {
+    if (selectedLevel !== 0 || state !== GAME_STATES.PLAYING) return;
+
+    const x = 24;
+    const y = 24;
+    const w = 232;
+    const h = 88;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(11, 28, 42, 0.78)";
+    ctx.strokeStyle = "rgba(212, 168, 79, 0.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f2cf7e";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("LEVEL 1 GUIDE", x + 12, y + 19);
+
+    ctx.fillStyle = "#f5ebd1";
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.fillText("1. Move: ← →  or  A / D", x + 12, y + 38);
+    ctx.fillText("2. Jump: ↑ / W / Space", x + 12, y + 54);
+    ctx.fillText("3. Flip Compass: F / Click", x + 12, y + 70);
+    ctx.fillText("4. Collect ★ stars & dodge shards!", x + 12, y + 83);
+    ctx.restore();
+  }
+
   function draw() {
     drawSeaMapBackground();
     if (getCurrentLevel().showElectricalNetwork) {
@@ -1187,6 +1218,7 @@
     ctx.globalAlpha = 1;
 
     drawCompassDevice();
+    drawLevel1Tutorial();
   }
 
   function loop(timestamp) {
