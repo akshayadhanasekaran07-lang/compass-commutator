@@ -83,12 +83,12 @@
       hazardRate: 0.88,
       showElectricalNetwork: true,
       platforms: [
-        { x: 60, y: GROUND_Y - 86, w: 150, h: 18 },
-        { x: 315, y: GROUND_Y - 86, w: 170, h: 18 },
-        { x: 590, y: GROUND_Y - 86, w: 150, h: 18 },
-        { x: 165, y: GROUND_Y - 178, w: 160, h: 18 },
-        { x: 475, y: GROUND_Y - 178, w: 160, h: 18 },
-        { x: 325, y: GROUND_Y - 262, w: 150, h: 16 },
+        { x: 60, y: GROUND_Y - 86, w: 150, h: 18, friction: "high" },
+        { x: 315, y: GROUND_Y - 86, w: 170, h: 18, friction: "zero" },
+        { x: 590, y: GROUND_Y - 86, w: 150, h: 18, friction: "high" },
+        { x: 165, y: GROUND_Y - 178, w: 160, h: 18, friction: "zero" },
+        { x: 475, y: GROUND_Y - 178, w: 160, h: 18, friction: "high" },
+        { x: 325, y: GROUND_Y - 262, w: 150, h: 16, friction: "zero" },
       ],
       obstacles: [
         { x: 225, y: GROUND_Y - 30, w: 34, h: 30 },
@@ -110,11 +110,11 @@
       hazardRate: 0.65,
       showElectricalNetwork: true,
       platforms: [
-        { x: 110, y: GROUND_Y - 96, w: 170, h: 18 },
-        { x: 520, y: GROUND_Y - 96, w: 170, h: 18 },
-        { x: 300, y: GROUND_Y - 188, w: 200, h: 18 },
-        { x: 140, y: GROUND_Y - 275, w: 140, h: 16 },
-        { x: 520, y: GROUND_Y - 275, w: 140, h: 16 },
+        { x: 110, y: GROUND_Y - 96, w: 170, h: 18, friction: "zero" },
+        { x: 520, y: GROUND_Y - 96, w: 170, h: 18, friction: "zero" },
+        { x: 300, y: GROUND_Y - 188, w: 200, h: 18, friction: "high" },
+        { x: 140, y: GROUND_Y - 275, w: 140, h: 16, friction: "zero" },
+        { x: 520, y: GROUND_Y - 275, w: 140, h: 16, friction: "high" },
       ],
       obstacles: [
         { x: 250, y: GROUND_Y - 30, w: 34, h: 30 },
@@ -344,6 +344,23 @@
     });
   }
 
+  function getActiveFrictionMode() {
+    if (player.grounded) {
+      const level = getCurrentLevel();
+      for (const plat of level.platforms) {
+        if (!plat.friction) continue;
+        const onTop = Math.abs(player.y + player.radius - plat.y) <= 3;
+        const withinX =
+          player.x + player.radius * 0.6 > plat.x &&
+          player.x - player.radius * 0.6 < plat.x + plat.w;
+        if (onTop && withinX) {
+          return FRICTION_MODES.find((m) => m.id === plat.friction) || FRICTION_MODES[frictionIndex];
+        }
+      }
+    }
+    return FRICTION_MODES[frictionIndex];
+  }
+
   function update(dt) {
     elapsed += dt;
     if (state !== "playing") return;
@@ -352,7 +369,7 @@
     if (keys.has("ArrowLeft") || keys.has("KeyA") || touchInput.left) move -= 1;
     if (keys.has("ArrowRight") || keys.has("KeyD") || touchInput.right) move += 1;
 
-    const fm = FRICTION_MODES[frictionIndex];
+    const fm = getActiveFrictionMode();
     if (move !== 0) {
       player.vx += move * fm.accel * dt;
       player.vx = Math.max(-fm.maxSpeed, Math.min(fm.maxSpeed, player.vx));
@@ -772,7 +789,7 @@
     drawCompassRose(WIDTH / 2, HEIGHT / 2, 118);
 
     // Inner brass deck / floor platform (reflects active friction mode)
-    const fm = FRICTION_MODES[frictionIndex];
+    const fm = getActiveFrictionMode();
     ctx.fillStyle =
       fm.id === "zero"
         ? "rgba(56, 189, 248, 0.32)"
@@ -950,17 +967,39 @@
       ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
       ctx.fillRect(plat.x + 3, plat.y + 5, plat.w, plat.h);
 
-      // Wooden beam body
+      // Platform surface gradient (ice = zero friction, bronze = high friction)
       const grad = ctx.createLinearGradient(0, plat.y, 0, plat.y + plat.h);
-      grad.addColorStop(0, "#8f622a");
-      grad.addColorStop(1, "#5c3d16");
+      if (plat.friction === "zero") {
+        grad.addColorStop(0, "#7dd3fc");
+        grad.addColorStop(1, "#0369a1");
+      } else if (plat.friction === "high") {
+        grad.addColorStop(0, "#b45309");
+        grad.addColorStop(1, "#451a03");
+      } else {
+        grad.addColorStop(0, "#8f622a");
+        grad.addColorStop(1, "#5c3d16");
+      }
       ctx.fillStyle = grad;
       ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
 
-      // Brass border trim
-      ctx.strokeStyle = "#d4a84f";
+      // Border trim
+      ctx.strokeStyle =
+        plat.friction === "zero" ? "#bae6fd" : plat.friction === "high" ? "#f59e0b" : "#d4a84f";
       ctx.lineWidth = 2;
       ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+
+      // Surface label for friction platforms
+      if (plat.friction) {
+        ctx.fillStyle = plat.friction === "zero" ? "#082f49" : "#fef3c7";
+        ctx.font = "bold 8px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(
+          plat.friction === "zero" ? "ICE" : "GRIP",
+          plat.x + plat.w / 2,
+          plat.y + plat.h / 2 + 0.5
+        );
+      }
 
       // End rivets
       ctx.fillStyle = "#f2cf7e";
@@ -1447,7 +1486,7 @@
 
   function cycleFrictionMode() {
     frictionIndex = (frictionIndex + 1) % FRICTION_MODES.length;
-    const fm = FRICTION_MODES[frictionIndex];
+    const fm = getActiveFrictionMode();
     frictionBtn.textContent = `Friction: ${fm.label}`;
     playTone(fm.id === "zero" ? 720 : fm.id === "high" ? 240 : 440, 0.08, "sine", 0.04);
   }
