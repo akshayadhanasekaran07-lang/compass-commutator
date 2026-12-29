@@ -71,6 +71,7 @@
   const GROUND_Y = HEIGHT - 54;
   const GRAVITY = 1280;
   let needleAngle = -Math.PI / 2;
+  let needleFlipped = false;
 
   const PLATFORMS = [
     { x: 110, y: GROUND_Y - 96, w: 170, h: 18 },
@@ -309,7 +310,7 @@
       }
       targetAngle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
     }
-    let diff = targetAngle - needleAngle;
+    let diff = targetAngle + (needleFlipped ? Math.PI : 0) - needleAngle;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
     needleAngle += diff * (1 - Math.exp(-8 * dt));
@@ -427,6 +428,12 @@
       ctx.lineTo(Math.cos(a) * innerR * 0.85, Math.sin(a) * innerR * 0.85);
       ctx.stroke();
     }
+    // Small flip indicator label below compass
+    ctx.fillStyle = needleFlipped ? "#f2cf7e" : "rgba(245, 235, 209, 0.65)";
+    ctx.font = "bold 9px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(needleFlipped ? "FLIPPED (F)" : "F / CLICK", 0, r + 15);
+
     ctx.restore();
   }
 
@@ -503,6 +510,12 @@
     ctx.fillText("S", 0, r + 12);
     ctx.fillText("E", r + 12, 0);
     ctx.fillText("W", -r - 12, 0);
+
+    // Small flip indicator label below compass
+    ctx.fillStyle = needleFlipped ? "#f2cf7e" : "rgba(245, 235, 209, 0.65)";
+    ctx.font = "bold 9px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(needleFlipped ? "FLIPPED (F)" : "F / CLICK", 0, r + 15);
 
     ctx.restore();
   }
@@ -616,6 +629,12 @@
     ctx.shadowColor = "#facc15";
     ctx.shadowBlur = 14;
     ctx.fill();
+    // Small flip indicator label below compass
+    ctx.fillStyle = needleFlipped ? "#f2cf7e" : "rgba(245, 235, 209, 0.65)";
+    ctx.font = "bold 9px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(needleFlipped ? "FLIPPED (F)" : "F / CLICK", 0, r + 15);
+
     ctx.restore();
   }
 
@@ -636,6 +655,12 @@
     ctx.strokeStyle = "#fecdd3";
     ctx.lineWidth = 1;
     ctx.stroke();
+    // Small flip indicator label below compass
+    ctx.fillStyle = needleFlipped ? "#f2cf7e" : "rgba(245, 235, 209, 0.65)";
+    ctx.font = "bold 9px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(needleFlipped ? "FLIPPED (F)" : "F / CLICK", 0, r + 15);
+
     ctx.restore();
   }
 
@@ -702,6 +727,12 @@
     ctx.lineTo(-4, 7);
     ctx.closePath();
     ctx.fill();
+
+    // Small flip indicator label below compass
+    ctx.fillStyle = needleFlipped ? "#f2cf7e" : "rgba(245, 235, 209, 0.65)";
+    ctx.font = "bold 9px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(needleFlipped ? "FLIPPED (F)" : "F / CLICK", 0, r + 15);
 
     ctx.restore();
   }
@@ -829,6 +860,12 @@
     ctx.lineWidth = 3;
     ctx.stroke();
 
+    // Small flip indicator label below compass
+    ctx.fillStyle = needleFlipped ? "#f2cf7e" : "rgba(245, 235, 209, 0.65)";
+    ctx.font = "bold 9px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(needleFlipped ? "FLIPPED (F)" : "F / CLICK", 0, r + 15);
+
     ctx.restore();
   }
 
@@ -880,12 +917,27 @@
     touchInput.jumpQueued = true;
   });
 
+  function flipCompassNeedle() {
+    if (state !== GAME_STATES.PLAYING) return;
+    needleFlipped = !needleFlipped;
+    playTone(needleFlipped ? 540 : 380, 0.08, "triangle", 0.05);
+    spawnParticles(WIDTH - 64, 64, "#f2cf7e", 8);
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.button === 0) flipCompassNeedle();
+  });
+
   window.addEventListener("keydown", (e) => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
       e.preventDefault();
     }
     if (e.code === "KeyP") {
       if (state === GAME_STATES.PLAYING || state === GAME_STATES.PAUSED) togglePause();
+      return;
+    }
+    if (e.code === "KeyF" && !e.repeat) {
+      flipCompassNeedle();
       return;
     }
     keys.add(e.code);
