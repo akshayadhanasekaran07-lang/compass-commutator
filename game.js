@@ -24,6 +24,9 @@
   const statusActionBtn = document.getElementById("statusActionBtn");
   const statusMenuBtn = document.getElementById("statusMenuBtn");
   const hudPauseBtn = document.getElementById("hudPauseBtn");
+  const leftBtn = document.getElementById("leftBtn");
+  const rightBtn = document.getElementById("rightBtn");
+  const jumpBtn = document.getElementById("jumpBtn");
   const stateBadge = document.getElementById("stateBadge");
   const levelCards = Array.from(document.querySelectorAll(".level-card"));
   const muteBtn = document.getElementById("muteBtn");
@@ -65,15 +68,22 @@
   let muted = true;
   let audioCtx = null;
 
+  const GROUND_Y = HEIGHT - 54;
+  const GRAVITY = 1280;
+
   const keys = new Set();
-  const pointer = { active: false, x: WIDTH / 2, y: HEIGHT - 70 };
+  const touchInput = { left: false, right: false, jumpQueued: false };
 
   const player = {
     x: WIDTH / 2,
-    y: HEIGHT - 70,
-    radius: 20,
-    speed: 360,
-    angle: -Math.PI / 2,
+    y: GROUND_Y - 24,
+    vx: 0,
+    vy: 0,
+    radius: 22,
+    speed: 330,
+    jumpForce: 560,
+    grounded: true,
+    facing: 1,
   };
 
   let stars = [];
@@ -118,9 +128,14 @@
     hazards = [];
     particles = [];
     player.x = WIDTH / 2;
-    player.y = HEIGHT - 70;
-    player.angle = -Math.PI / 2;
-    pointer.active = false;
+    player.y = GROUND_Y - player.radius;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = true;
+    player.facing = 1;
+    touchInput.left = false;
+    touchInput.right = false;
+    touchInput.jumpQueued = false;
     updateHud();
   }
 
@@ -223,32 +238,32 @@
     elapsed += dt;
     if (state !== "playing") return;
 
-    const prevX = player.x;
-    const prevY = player.y;
+    let move = 0;
+    if (keys.has("ArrowLeft") || keys.has("KeyA") || touchInput.left) move -= 1;
+    if (keys.has("ArrowRight") || keys.has("KeyD") || touchInput.right) move += 1;
 
-    let dx = 0;
-    let dy = 0;
-    if (keys.has("ArrowLeft") || keys.has("KeyA")) dx -= 1;
-    if (keys.has("ArrowRight") || keys.has("KeyD")) dx += 1;
-    if (keys.has("ArrowUp") || keys.has("KeyW")) dy -= 1;
-    if (keys.has("ArrowDown") || keys.has("KeyS")) dy += 1;
+    player.vx = move * player.speed;
+    if (move !== 0) player.facing = move > 0 ? 1 : -1;
 
-    if (dx !== 0 || dy !== 0) {
-      pointer.active = false;
-      const len = Math.hypot(dx, dy);
-      player.x += (dx / len) * player.speed * dt;
-      player.y += (dy / len) * player.speed * dt;
-    } else if (pointer.active) {
-      const lerp = 1 - Math.exp(-14 * dt);
-      player.x += (pointer.x - player.x) * lerp;
-      player.y += (pointer.y - player.y) * lerp;
+    const wantsJump =
+      keys.has("ArrowUp") || keys.has("KeyW") || keys.has("Space") || touchInput.jumpQueued;
+    if (wantsJump && player.grounded) {
+      player.vy = -player.jumpForce;
+      player.grounded = false;
+      touchInput.jumpQueued = false;
+      playTone(420, 0.1, "sine", 0.05);
     }
 
-    player.x = Math.max(player.radius + 10, Math.min(WIDTH - player.radius - 10, player.x));
-    player.y = Math.max(player.radius + 10, Math.min(HEIGHT - player.radius - 10, player.y));
+    player.vy += GRAVITY * dt;
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
 
-    if (Math.hypot(player.x - prevX, player.y - prevY) > 0.6) {
-      player.angle = Math.atan2(player.y - prevY, player.x - prevX);
+    player.x = Math.max(player.radius + 14, Math.min(WIDTH - player.radius - 14, player.x));
+
+    if (player.y >= GROUND_Y - player.radius) {
+      player.y = GROUND_Y - player.radius;
+      player.vy = 0;
+      player.grounded = true;
     }
 
     if (invulnTimer > 0) invulnTimer -= dt;
@@ -506,6 +521,16 @@
     // Center Compass Rose
     drawCompassRose(WIDTH / 2, HEIGHT / 2, 118);
 
+    // Inner brass deck / floor platform
+    ctx.fillStyle = "rgba(92, 62, 24, 0.55)";
+    ctx.fillRect(10, GROUND_Y, WIDTH - 20, HEIGHT - GROUND_Y - 10);
+    ctx.strokeStyle = "#d4a84f";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(10, GROUND_Y);
+    ctx.lineTo(WIDTH - 10, GROUND_Y);
+    ctx.stroke();
+
     // Inner brass corner rivets & frame line
     ctx.strokeStyle = "rgba(212, 168, 79, 0.35)";
     ctx.lineWidth = 2;
@@ -572,32 +597,62 @@
     ctx.save();
     ctx.translate(player.x, player.y);
 
-    // Brass compass casing
+    // Shadow on the deck when near/above ground
+    const heightAboveDeck = Math.max(0, GROUND_Y - player.radius - player.y);
+    const shadowScale = Math.max(0.35, 1 - heightAboveDeck / 260);
+    ctx.save();
+    ctx.translate(0, GROUND_Y - player.y + 2);
+    ctx.scale(shadowScale, 0.28 * shadowScale);
     ctx.beginPath();
     ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(15, 38, 56, 0.9)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.fill();
+    ctx.restore();
+
+    ctx.scale(player.facing, 1);
+
+    // Boots / legs
+    const swing = player.grounded ? Math.sin(elapsed * 14) * (player.vx !== 0 ? 5 : 0) : 4;
+    ctx.fillStyle = "#5c4014";
+    ctx.fillRect(-10 - swing * 0.5, 14, 8, 9);
+    ctx.fillRect(2 + swing * 0.5, 14, 8, 9);
+
+    // Brass compass torso
+    ctx.beginPath();
+    ctx.arc(0, 0, player.radius - 3, 0, Math.PI * 2);
+    ctx.fillStyle = "#16384f";
     ctx.strokeStyle = "#d4a84f";
     ctx.lineWidth = 3;
-    ctx.shadowColor = "rgba(242, 207, 126, 0.55)";
-    ctx.shadowBlur = 14;
+    ctx.shadowColor = "rgba(242, 207, 126, 0.45)";
+    ctx.shadowBlur = 12;
     ctx.fill();
     ctx.stroke();
+    ctx.shadowBlur = 0;
 
-    ctx.rotate(player.angle);
-    // Needle
+    // Captain cap brim
+    ctx.fillStyle = "#0e2230";
+    ctx.fillRect(-16, -player.radius + 1, 32, 6);
+    ctx.fillStyle = "#d4a84f";
+    ctx.fillRect(-12, -player.radius - 4, 24, 5);
+
+    // Eyes
+    ctx.fillStyle = "#fff7dc";
     ctx.beginPath();
-    ctx.moveTo(player.radius * 0.72, 0);
-    ctx.lineTo(-player.radius * 0.44, -player.radius * 0.38);
-    ctx.lineTo(-player.radius * 0.22, 0);
-    ctx.lineTo(-player.radius * 0.44, player.radius * 0.38);
-    ctx.closePath();
-    ctx.fillStyle = "#f2cf7e";
+    ctx.arc(6, -3, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0b1e2d";
+    ctx.beginPath();
+    ctx.arc(7.2, -3, 1.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Center pivot pin
+    // Small compass emblem on chest
+    ctx.fillStyle = "#f2cf7e";
     ctx.beginPath();
-    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
-    ctx.fillStyle = "#fff7dc";
+    ctx.moveTo(0, 2);
+    ctx.lineTo(4, 7);
+    ctx.lineTo(0, 12);
+    ctx.lineTo(-4, 7);
+    ctx.closePath();
     ctx.fill();
 
     ctx.restore();
@@ -628,38 +683,32 @@
     requestAnimationFrame(loop);
   }
 
-  function updatePointer(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    pointer.x = ((clientX - rect.left) / rect.width) * WIDTH;
-    pointer.y = ((clientY - rect.top) / rect.height) * HEIGHT;
-    pointer.active = true;
+  function bindHold(btn, key) {
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      touchInput[key] = true;
+    });
+    const release = () => {
+      touchInput[key] = false;
+    };
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointerleave", release);
+    btn.addEventListener("pointercancel", release);
   }
 
-  canvas.addEventListener("pointermove", (e) => {
-    if (state === "playing") updatePointer(e.clientX, e.clientY);
+  bindHold(leftBtn, "left");
+  bindHold(rightBtn, "right");
+  jumpBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    touchInput.jumpQueued = true;
   });
-  canvas.addEventListener("pointerdown", (e) => {
-    if (state === "playing") updatePointer(e.clientX, e.clientY);
-  });
-  canvas.addEventListener("touchstart", (e) => {
-    if (state === "playing" && e.touches[0]) {
-      e.preventDefault();
-      updatePointer(e.touches[0].clientX, e.touches[0].clientY);
-    }
-  }, { passive: false });
-  canvas.addEventListener("touchmove", (e) => {
-    if (state === "playing" && e.touches[0]) {
-      e.preventDefault();
-      updatePointer(e.touches[0].clientX, e.touches[0].clientY);
-    }
-  }, { passive: false });
 
   window.addEventListener("keydown", (e) => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
       e.preventDefault();
     }
-    if (e.code === "Space" || e.code === "KeyP") {
-      if (state === "playing" || state === "paused") togglePause();
+    if (e.code === "KeyP") {
+      if (state === GAME_STATES.PLAYING || state === GAME_STATES.PAUSED) togglePause();
       return;
     }
     keys.add(e.code);

@@ -84,10 +84,10 @@
               <h2>Instructions</h2>
             </div>
             <ul class="instructions-list">
-              <li><span>🧭</span><span>Move with <strong>Arrow Keys</strong>, <strong>WASD</strong>, mouse, or touch drag.</span></li>
+              <li><span>🧭</span><span>Move left/right with <strong>← →</strong> or <strong>A / D</strong>, and jump with <strong>↑ / W / Space</strong>.</span></li>
               <li><span>✦</span><span>Collect <strong>golden stars</strong> to earn +10 points each.</span></li>
               <li><span>⚠</span><span>Dodge <strong>red shards</strong> — each hit costs 1 life.</span></li>
-              <li><span>⏸</span><span>Press <strong>Space</strong> or <strong>P</strong> to pause the voyage.</span></li>
+              <li><span>⏸</span><span>Press <strong>P</strong> or tap <strong>⏸</strong> to pause the voyage.</span></li>
             </ul>
             <button id="instPlayBtn" class="btn-primary" type="button">▶ Play Now</button>
           </div>
@@ -108,8 +108,13 @@
     </main>
 
     <footer class="controls-bar">
-      <span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>WASD</kbd> / Mouse to move</span>
-      <span><kbd>Space</kbd> Pause</span>
+      <div class="touch-controls" id="touchControls" aria-label="Mobile movement controls">
+        <button id="leftBtn" class="touch-btn" type="button" aria-label="Move left">◀</button>
+        <button id="rightBtn" class="touch-btn" type="button" aria-label="Move right">▶</button>
+        <button id="jumpBtn" class="touch-btn touch-jump" type="button" aria-label="Jump">▲ Jump</button>
+      </div>
+      <span><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> Move · <kbd>↑</kbd> / <kbd>W</kbd> / <kbd>Space</kbd> Jump</span>
+      <span><kbd>P</kbd> Pause</span>
       <button id="muteBtn" class="ghost-btn" type="button">Sound: Off</button>
     </footer>
   </div>
