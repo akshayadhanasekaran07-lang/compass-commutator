@@ -925,34 +925,67 @@
       ctx.restore();
     }
 
-    // Draw mechanical electrical devices
-    for (const d of DEVICES) {
+    // Draw rotating mechanical machines powered by electricity
+    const machineDir = needleFlipped ? -1 : 1;
+    const isPowered = state === GAME_STATES.PLAYING;
+    const spinSpeed = isPowered ? 2.4 * machineDir : 0.45 * machineDir;
+
+    for (let i = 0; i < DEVICES.length; i += 1) {
+      const d = DEVICES[i];
+      const angle = elapsed * spinSpeed * (i === 1 ? -1.2 : 1);
+
       ctx.save();
       ctx.translate(d.x, d.y);
 
-      // Brass housing
+      // Outer rotating gear / turbine blades
+      drawGear(
+        0,
+        0,
+        24,
+        18,
+        i === 0 ? 10 : 8,
+        angle,
+        "rgba(242, 207, 126, 0.85)",
+        "rgba(125, 91, 32, 0.35)"
+      );
+
+      // Inner spinning rotor spokes
+      ctx.save();
+      ctx.rotate(-angle * 1.4);
+      ctx.strokeStyle = wireColor;
+      ctx.lineWidth = 2;
+      for (let s = 0; s < 3; s += 1) {
+        const a = (s * Math.PI * 2) / 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * 14, Math.sin(a) * 14);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Brass housing ring
       ctx.fillStyle = "#10283b";
       ctx.strokeStyle = "#d4a84f";
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, 0, 16, 0, Math.PI * 2);
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       // Glowing indicator core
       ctx.beginPath();
-      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
       ctx.fillStyle = wireColor;
       ctx.shadowColor = glowColor;
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = isPowered ? 14 : 6;
       ctx.fill();
       ctx.shadowBlur = 0;
 
       // Label
-      ctx.fillStyle = "rgba(245, 235, 209, 0.78)";
+      ctx.fillStyle = "rgba(245, 235, 209, 0.85)";
       ctx.font = "bold 8px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(d.label, 0, 26);
+      ctx.fillText(d.label, 0, 33);
       ctx.restore();
     }
   }
