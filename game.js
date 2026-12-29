@@ -71,6 +71,14 @@
   const GROUND_Y = HEIGHT - 54;
   const GRAVITY = 1280;
 
+  const PLATFORMS = [
+    { x: 110, y: GROUND_Y - 96, w: 170, h: 18 },
+    { x: 520, y: GROUND_Y - 96, w: 170, h: 18 },
+    { x: 300, y: GROUND_Y - 188, w: 200, h: 18 },
+    { x: 140, y: GROUND_Y - 275, w: 140, h: 16 },
+    { x: 520, y: GROUND_Y - 275, w: 140, h: 16 },
+  ];
+
   const keys = new Set();
   const touchInput = { left: false, right: false, jumpQueued: false };
 
@@ -254,11 +262,31 @@
       playTone(420, 0.1, "sine", 0.05);
     }
 
+    const prevBottom = player.y + player.radius;
+
     player.vy += GRAVITY * dt;
     player.x += player.vx * dt;
     player.y += player.vy * dt;
 
     player.x = Math.max(player.radius + 14, Math.min(WIDTH - player.radius - 14, player.x));
+
+    player.grounded = false;
+
+    // One-way platform collisions (land on top when falling)
+    if (player.vy >= 0) {
+      const nextBottom = player.y + player.radius;
+      for (const plat of PLATFORMS) {
+        const withinX =
+          player.x + player.radius * 0.6 > plat.x &&
+          player.x - player.radius * 0.6 < plat.x + plat.w;
+        if (withinX && prevBottom <= plat.y + 8 && nextBottom >= plat.y) {
+          player.y = plat.y - player.radius;
+          player.vy = 0;
+          player.grounded = true;
+          break;
+        }
+      }
+    }
 
     if (player.y >= GROUND_Y - player.radius) {
       player.y = GROUND_Y - player.radius;
@@ -658,8 +686,38 @@
     ctx.restore();
   }
 
+  function drawPlatforms() {
+    for (const plat of PLATFORMS) {
+      ctx.save();
+      // Drop shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+      ctx.fillRect(plat.x + 3, plat.y + 5, plat.w, plat.h);
+
+      // Wooden beam body
+      const grad = ctx.createLinearGradient(0, plat.y, 0, plat.y + plat.h);
+      grad.addColorStop(0, "#8f622a");
+      grad.addColorStop(1, "#5c3d16");
+      ctx.fillStyle = grad;
+      ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+      // Brass border trim
+      ctx.strokeStyle = "#d4a84f";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+
+      // End rivets
+      ctx.fillStyle = "#f2cf7e";
+      ctx.beginPath();
+      ctx.arc(plat.x + 9, plat.y + plat.h / 2, 2.5, 0, Math.PI * 2);
+      ctx.arc(plat.x + plat.w - 9, plat.y + plat.h / 2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   function draw() {
     drawSeaMapBackground();
+    drawPlatforms();
 
     for (const s of stars) drawStar(s.x, s.y, s.radius, s.spin);
     for (const h of hazards) drawHazard(h);
