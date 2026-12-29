@@ -30,6 +30,14 @@
   const stateBadge = document.getElementById("stateBadge");
   const levelCards = Array.from(document.querySelectorAll(".level-card"));
   const muteBtn = document.getElementById("muteBtn");
+  const frictionBtn = document.getElementById("frictionBtn");
+
+  const FRICTION_MODES = [
+    { id: "normal", label: "Normal", maxSpeed: 330, accel: 2600, drag: 14 },
+    { id: "high", label: "High", maxSpeed: 195, accel: 3400, drag: 30 },
+    { id: "zero", label: "Zero", maxSpeed: 400, accel: 950, drag: 0.15 },
+  ];
+  let frictionIndex = 0;
 
   const GAME_STATES = Object.freeze({
     MENU: "menu",
@@ -259,8 +267,15 @@
     if (keys.has("ArrowLeft") || keys.has("KeyA") || touchInput.left) move -= 1;
     if (keys.has("ArrowRight") || keys.has("KeyD") || touchInput.right) move += 1;
 
-    player.vx = move * player.speed;
-    if (move !== 0) player.facing = move > 0 ? 1 : -1;
+    const fm = FRICTION_MODES[frictionIndex];
+    if (move !== 0) {
+      player.vx += move * fm.accel * dt;
+      player.vx = Math.max(-fm.maxSpeed, Math.min(fm.maxSpeed, player.vx));
+      player.facing = move > 0 ? 1 : -1;
+    } else if (player.grounded || fm.id !== "zero") {
+      player.vx *= Math.exp(-fm.drag * dt);
+      if (Math.abs(player.vx) < 2) player.vx = 0;
+    }
 
     const wantsJump =
       keys.has("ArrowUp") || keys.has("KeyW") || keys.has("Space") || touchInput.jumpQueued;
@@ -589,15 +604,32 @@
     // Center Compass Rose
     drawCompassRose(WIDTH / 2, HEIGHT / 2, 118);
 
-    // Inner brass deck / floor platform
-    ctx.fillStyle = "rgba(92, 62, 24, 0.55)";
+    // Inner brass deck / floor platform (reflects active friction mode)
+    const fm = FRICTION_MODES[frictionIndex];
+    ctx.fillStyle =
+      fm.id === "zero"
+        ? "rgba(56, 189, 248, 0.32)"
+        : fm.id === "high"
+          ? "rgba(120, 53, 15, 0.65)"
+          : "rgba(92, 62, 24, 0.55)";
     ctx.fillRect(10, GROUND_Y, WIDTH - 20, HEIGHT - GROUND_Y - 10);
-    ctx.strokeStyle = "#d4a84f";
+    ctx.strokeStyle = fm.id === "zero" ? "#7dd3fc" : fm.id === "high" ? "#d97706" : "#d4a84f";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(10, GROUND_Y);
     ctx.lineTo(WIDTH - 10, GROUND_Y);
     ctx.stroke();
+
+    if (fm.id !== "normal") {
+      ctx.fillStyle = fm.id === "zero" ? "rgba(186, 230, 253, 0.85)" : "rgba(253, 186, 116, 0.9)";
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        fm.id === "zero" ? "ZERO FRICTION ROOM (ICE)" : "HIGH FRICTION ROOM (HEAVY)",
+        WIDTH / 2,
+        GROUND_Y + 28
+      );
+    }
 
     // Inner brass corner rivets & frame line
     ctx.strokeStyle = "rgba(212, 168, 79, 0.35)";
@@ -1062,6 +1094,10 @@
       flipCompassNeedle();
       return;
     }
+    if (e.code === "KeyG" && !e.repeat) {
+      cycleFrictionMode();
+      return;
+    }
     keys.add(e.code);
   });
 
@@ -1093,6 +1129,15 @@
       startGame();
     }
   });
+
+  function cycleFrictionMode() {
+    frictionIndex = (frictionIndex + 1) % FRICTION_MODES.length;
+    const fm = FRICTION_MODES[frictionIndex];
+    frictionBtn.textContent = `Friction: ${fm.label}`;
+    playTone(fm.id === "zero" ? 720 : fm.id === "high" ? 240 : 440, 0.08, "sine", 0.04);
+  }
+
+  frictionBtn.addEventListener("click", cycleFrictionMode);
 
   muteBtn.addEventListener("click", () => {
     muted = !muted;
