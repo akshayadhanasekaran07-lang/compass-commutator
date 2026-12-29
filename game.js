@@ -155,6 +155,31 @@
     { id: "lamp", x: 76, y: GROUND_Y - 46, label: "BEACON" },
   ];
 
+  // Two compass targets the player must activate
+  let compassTargets = [];
+
+  function resetCompassTargets() {
+    const level = getCurrentLevel();
+    const leftPlat = level.platforms[0];
+    const rightPlat = level.platforms[1] || level.platforms[0];
+    compassTargets = [
+      {
+        x: leftPlat ? leftPlat.x + leftPlat.w / 2 : 180,
+        y: (leftPlat ? leftPlat.y : GROUND_Y) - 26,
+        radius: 18,
+        activated: false,
+        label: "A",
+      },
+      {
+        x: rightPlat ? rightPlat.x + rightPlat.w / 2 : WIDTH - 180,
+        y: (rightPlat ? rightPlat.y : GROUND_Y) - 26,
+        radius: 18,
+        activated: false,
+        label: "B",
+      },
+    ];
+  }
+
   const keys = new Set();
   const touchInput = { left: false, right: false, jumpQueued: false };
 
@@ -220,6 +245,7 @@
     touchInput.left = false;
     touchInput.right = false;
     touchInput.jumpQueued = false;
+    resetCompassTargets();
     updateHud();
   }
 
@@ -395,6 +421,21 @@
           player.x = ob.x + ob.w + player.radius;
           player.vx = 0;
         }
+      }
+    }
+
+    // Check compass target activation
+    for (const ct of compassTargets) {
+      if (!ct.activated && Math.hypot(player.x - ct.x, player.y - ct.y) < player.radius + ct.radius) {
+        ct.activated = true;
+        score += 20;
+        if (score > best) {
+          best = score;
+          localStorage.setItem(BEST_KEY, String(best));
+        }
+        updateHud();
+        spawnParticles(ct.x, ct.y, "#38bdf8", 16);
+        playTone(740, 0.14, "triangle", 0.06);
       }
     }
 
@@ -1226,6 +1267,67 @@
     ctx.restore();
   }
 
+  function drawCompassTargets() {
+    for (const ct of compassTargets) {
+      ctx.save();
+      ctx.translate(ct.x, ct.y);
+
+      const pulse = 0.75 + Math.sin(elapsed * 5) * 0.25;
+      const stroke = ct.activated ? "#38bdf8" : `rgba(242, 207, 126, ${pulse})`;
+
+      // Outer target ring
+      ctx.beginPath();
+      ctx.arc(0, 0, ct.radius, 0, Math.PI * 2);
+      ctx.fillStyle = ct.activated ? "rgba(56, 189, 248, 0.22)" : "rgba(15, 38, 56, 0.75)";
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = ct.activated ? 3 : 2;
+      if (!ct.activated) ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Inner rotating compass diamond
+      ctx.save();
+      ctx.rotate(ct.activated ? elapsed * 1.8 : elapsed * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(7, 0);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-7, 0);
+      ctx.closePath();
+      ctx.fillStyle = ct.activated ? "#7dd3fc" : "#d4a84f";
+      ctx.fill();
+      ctx.restore();
+
+      // Label badge
+      ctx.fillStyle = ct.activated ? "#bae6fd" : "#f5ebd1";
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ct.activated ? `✓ ${ct.label}` : `TARGET ${ct.label}`, 0, ct.radius + 11);
+      ctx.restore();
+    }
+
+    // Small active-targets counter when playing
+    if (state === GAME_STATES.PLAYING && compassTargets.length > 0) {
+      const activeCount = compassTargets.filter((t) => t.activated).length;
+      ctx.save();
+      ctx.fillStyle = "rgba(11, 28, 42, 0.8)";
+      ctx.strokeStyle = activeCount === compassTargets.length ? "#38bdf8" : "rgba(212, 168, 79, 0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(WIDTH / 2 - 58, 16, 116, 26, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = activeCount === compassTargets.length ? "#7dd3fc" : "#f2cf7e";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`Targets: ${activeCount}/${compassTargets.length}`, WIDTH / 2, 29);
+      ctx.restore();
+    }
+  }
+
   function draw() {
     drawSeaMapBackground();
     if (getCurrentLevel().showElectricalNetwork) {
@@ -1233,6 +1335,7 @@
     }
     drawPlatforms();
     drawObstaclesAndDangers();
+    drawCompassTargets();
 
     for (const s of stars) drawStar(s.x, s.y, s.radius, s.spin);
     for (const h of hazards) drawHazard(h);
