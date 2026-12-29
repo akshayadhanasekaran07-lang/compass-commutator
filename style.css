@@ -175,6 +175,31 @@ body[data-game-state="gameover"] .state-badge {
   letter-spacing: 1px;
 }
 
+.hud-chip {
+  font-size: 0.78rem !important;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: rgba(11, 28, 42, 0.85);
+  color: var(--brass-bright) !important;
+  letter-spacing: 0.04em;
+}
+
+.hud-chip.is-fwd {
+  color: #7dd3fc !important;
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.hud-chip.is-rev {
+  color: #fdba74 !important;
+  border-color: rgba(251, 146, 60, 0.55);
+}
+
+.hud-chip.is-active {
+  color: #86efac !important;
+  border-color: rgba(134, 239, 172, 0.5);
+}
+
 .stage {
   display: flex;
   align-items: center;

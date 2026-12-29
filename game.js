@@ -5,6 +5,9 @@
   const scoreEl = document.getElementById("score");
   const bestEl = document.getElementById("best");
   const livesEl = document.getElementById("lives");
+  const hudElectricityEl = document.getElementById("hudElectricity");
+  const hudRotorEl = document.getElementById("hudRotor");
+  const hudFrictionEl = document.getElementById("hudFriction");
   const overlay = document.getElementById("overlay");
   const menuPanel = document.getElementById("menuPanel");
   const levelPanel = document.getElementById("levelPanel");
@@ -245,6 +248,35 @@
     scoreEl.textContent = String(score);
     bestEl.textContent = String(best);
     livesEl.textContent = "❤️".repeat(Math.max(0, lives)) || "—";
+
+    const hasNet = getCurrentLevel().showElectricalNetwork;
+    const isPlaying = state === GAME_STATES.PLAYING;
+
+    hudElectricityEl.classList.remove("is-fwd", "is-rev");
+    if (!hasNet) {
+      hudElectricityEl.textContent = "OFF";
+    } else if (needleFlipped) {
+      hudElectricityEl.textContent = "REV";
+      hudElectricityEl.classList.add("is-rev");
+    } else {
+      hudElectricityEl.textContent = "FWD";
+      hudElectricityEl.classList.add("is-fwd");
+    }
+
+    hudRotorEl.classList.remove("is-active");
+    if (hasNet && isPlaying) {
+      hudRotorEl.textContent = needleFlipped ? "REV" : "ACTIVE";
+      hudRotorEl.classList.add("is-active");
+    } else if (hasNet) {
+      hudRotorEl.textContent = "IDLE";
+    } else {
+      hudRotorEl.textContent = "OFF";
+    }
+
+    const activeFm = getActiveFrictionMode();
+    hudFrictionEl.classList.remove("is-fwd", "is-rev");
+    hudFrictionEl.textContent = activeFm.id === "zero" ? "ZERO" : "HIGH";
+    hudFrictionEl.classList.add(activeFm.id === "zero" ? "is-fwd" : "is-rev");
   }
 
   function resetGame() {
@@ -1506,6 +1538,7 @@
     const dt = Math.min((timestamp - lastTime) / 1000 || 0, 0.05);
     lastTime = timestamp;
     update(dt);
+    if (state === GAME_STATES.PLAYING) updateHud();
     draw();
     requestAnimationFrame(loop);
   }
