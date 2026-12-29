@@ -21,6 +21,7 @@
   let best = Number(localStorage.getItem(BEST_KEY) || 0);
   let lives = 3;
   let lastTime = 0;
+  let elapsed = 0;
   let starTimer = 0;
   let hazardTimer = 0;
   let invulnTimer = 0;
@@ -33,7 +34,7 @@
   const player = {
     x: WIDTH / 2,
     y: HEIGHT - 70,
-    radius: 18,
+    radius: 20,
     speed: 360,
     angle: -Math.PI / 2,
   };
@@ -41,12 +42,6 @@
   let stars = [];
   let hazards = [];
   let particles = [];
-  const bgDots = Array.from({ length: 48 }, () => ({
-    x: Math.random() * WIDTH,
-    y: Math.random() * HEIGHT,
-    r: Math.random() * 1.6 + 0.5,
-    a: Math.random() * 0.45 + 0.15,
-  }));
 
   bestEl.textContent = String(best);
 
@@ -57,6 +52,7 @@
       if (!AudioContextClass) return;
       audioCtx = new AudioContextClass();
     }
+    if (audioCtx.state === "suspended") audioCtx.resume();
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = type;
@@ -79,7 +75,7 @@
     score = 0;
     lives = 3;
     starTimer = 0.25;
-    hazardTimer = 0.8;
+    hazardTimer = 0.85;
     invulnTimer = 0;
     stars = [];
     hazards = [];
@@ -87,6 +83,7 @@
     player.x = WIDTH / 2;
     player.y = HEIGHT - 70;
     player.angle = -Math.PI / 2;
+    pointer.active = false;
     updateHud();
   }
 
@@ -116,7 +113,7 @@
   function togglePause() {
     if (state === "playing") {
       state = "paused";
-      showOverlay("Paused", "Take a breather. Press Space or Resume to continue.", "Resume");
+      showOverlay("Paused", "Take a breather. Tap Resume or press Space to continue.", "Resume");
     } else if (state === "paused") {
       state = "playing";
       hideOverlay();
@@ -142,10 +139,10 @@
 
   function spawnStar() {
     stars.push({
-      x: 28 + Math.random() * (WIDTH - 56),
-      y: -20,
-      radius: 12,
-      speed: 120 + Math.random() * 60 + Math.min(score * 1.2, 140),
+      x: 34 + Math.random() * (WIDTH - 68),
+      y: -22,
+      radius: 13,
+      speed: 120 + Math.random() * 60 + Math.min(score * 1.15, 140),
       spin: Math.random() * Math.PI * 2,
     });
   }
@@ -153,16 +150,17 @@
   function spawnHazard() {
     const size = 14 + Math.random() * 8;
     hazards.push({
-      x: 28 + Math.random() * (WIDTH - 56),
-      y: -24,
+      x: 34 + Math.random() * (WIDTH - 68),
+      y: -26,
       radius: size,
-      speed: 150 + Math.random() * 75 + Math.min(score * 1.8, 220),
+      speed: 145 + Math.random() * 75 + Math.min(score * 1.65, 220),
       rot: Math.random() * Math.PI,
       rotSpeed: (Math.random() - 0.5) * 4,
     });
   }
 
   function update(dt) {
+    elapsed += dt;
     if (state !== "playing") return;
 
     const prevX = player.x;
@@ -181,13 +179,13 @@
       player.x += (dx / len) * player.speed * dt;
       player.y += (dy / len) * player.speed * dt;
     } else if (pointer.active) {
-      const lerp = 1 - Math.exp(-12 * dt);
+      const lerp = 1 - Math.exp(-14 * dt);
       player.x += (pointer.x - player.x) * lerp;
       player.y += (pointer.y - player.y) * lerp;
     }
 
-    player.x = Math.max(player.radius + 6, Math.min(WIDTH - player.radius - 6, player.x));
-    player.y = Math.max(player.radius + 6, Math.min(HEIGHT - player.radius - 6, player.y));
+    player.x = Math.max(player.radius + 10, Math.min(WIDTH - player.radius - 10, player.x));
+    player.y = Math.max(player.radius + 10, Math.min(HEIGHT - player.radius - 10, player.y));
 
     if (Math.hypot(player.x - prevX, player.y - prevY) > 0.6) {
       player.angle = Math.atan2(player.y - prevY, player.x - prevX);
@@ -219,7 +217,7 @@
           localStorage.setItem(BEST_KEY, String(best));
         }
         updateHud();
-        spawnParticles(s.x, s.y, "#facc15", 10);
+        spawnParticles(s.x, s.y, "#f2cf7e", 10);
         playTone(660, 0.09, "triangle", 0.05);
         stars.splice(i, 1);
       } else if (s.y > HEIGHT + 30) {
@@ -247,7 +245,7 @@
           state = "gameover";
           showOverlay(
             "Game Over",
-            "Nice run! Try again to beat your best score.",
+            "Nice voyage! Try again to beat your best score.",
             "Play Again",
             `Final Score: ${score}`
           );
@@ -267,6 +265,207 @@
     }
   }
 
+  function drawGear(cx, cy, outerR, innerR, teeth, angle, strokeColor, fillColor) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    const step = (Math.PI * 2) / teeth;
+    for (let i = 0; i < teeth; i += 1) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.25;
+      const a2 = a0 + step * 0.5;
+      const a3 = a0 + step * 0.75;
+      ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+      ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+      ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+      ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Inner cutout
+    ctx.beginPath();
+    ctx.arc(0, 0, innerR * 0.42, 0, Math.PI * 2);
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Spokes
+    for (let i = 0; i < 4; i += 1) {
+      const a = (i * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * innerR * 0.42, Math.sin(a) * innerR * 0.42);
+      ctx.lineTo(Math.cos(a) * innerR * 0.85, Math.sin(a) * innerR * 0.85);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawIsland(points) {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => {
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = "rgba(182, 149, 92, 0.2)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(218, 184, 114, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  function drawCompassRose(cx, cy, r) {
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Outer calibrated rings
+    ctx.strokeStyle = "rgba(212, 168, 79, 0.28)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Degree tick marks
+    for (let i = 0; i < 36; i += 1) {
+      const a = (i * Math.PI * 2) / 36;
+      const major = i % 3 === 0;
+      const inner = major ? r * 0.88 : r * 0.93;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.stroke();
+    }
+
+    // 8-point star
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * Math.PI) / 4;
+      const len = i % 2 === 0 ? r * 0.8 : r * 0.48;
+      const w = i % 2 === 0 ? r * 0.14 : r * 0.09;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(0, -len);
+      ctx.lineTo(w, 0);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(242, 207, 126, 0.22)";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(0, -len);
+      ctx.lineTo(-w, 0);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(125, 91, 32, 0.28)";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Cardinal letters
+    ctx.fillStyle = "rgba(242, 207, 126, 0.5)";
+    ctx.font = "bold 14px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("N", 0, -r - 12);
+    ctx.fillText("S", 0, r + 12);
+    ctx.fillText("E", r + 12, 0);
+    ctx.fillText("W", -r - 12, 0);
+
+    ctx.restore();
+  }
+
+  function drawSeaMapBackground() {
+    // Deep nautical gradient
+    const grad = ctx.createRadialGradient(WIDTH * 0.5, HEIGHT * 0.45, 60, WIDTH * 0.5, HEIGHT * 0.5, WIDTH * 0.68);
+    grad.addColorStop(0, "#1c4b68");
+    grad.addColorStop(0.55, "#113046");
+    grad.addColorStop(1, "#0a1e2e");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Subtle wave contour lines
+    ctx.strokeStyle = "rgba(180, 218, 236, 0.06)";
+    ctx.lineWidth = 1.2;
+    for (let y = 30; y < HEIGHT; y += 36) {
+      ctx.beginPath();
+      for (let x = 0; x <= WIDTH; x += 24) {
+        const wy = y + Math.sin(x * 0.015 + y * 0.04) * 5;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    }
+
+    // Subtle islands / landmasses
+    drawIsland([[42, 70], [118, 46], [160, 88], [134, 148], [66, 134], [28, 102]]);
+    drawIsland([[648, 360], [728, 342], [774, 392], [748, 456], [678, 444], [630, 404]]);
+    drawIsland([[628, 62], [692, 48], [734, 92], [696, 118], [642, 98]]);
+
+    // Latitude / longitude chart grid
+    ctx.strokeStyle = "rgba(212, 168, 79, 0.1)";
+    ctx.lineWidth = 1;
+    for (let x = 80; x < WIDTH; x += 80) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, HEIGHT);
+      ctx.stroke();
+    }
+    for (let y = 65; y < HEIGHT; y += 65) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(WIDTH, y);
+      ctx.stroke();
+    }
+
+    // Rhumb lines radiating from center compass rose
+    ctx.strokeStyle = "rgba(212, 168, 79, 0.09)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 16; i += 1) {
+      const a = (i * Math.PI) / 8;
+      ctx.beginPath();
+      ctx.moveTo(WIDTH / 2, HEIGHT / 2);
+      ctx.lineTo(WIDTH / 2 + Math.cos(a) * 520, HEIGHT / 2 + Math.sin(a) * 520);
+      ctx.stroke();
+    }
+
+    // Rotating mechanical brass gears in corners
+    drawGear(78, HEIGHT - 72, 62, 50, 14, elapsed * 0.18, "rgba(212, 168, 79, 0.25)", "rgba(125, 91, 32, 0.12)");
+    drawGear(152, HEIGHT - 40, 34, 26, 10, -elapsed * 0.28, "rgba(212, 168, 79, 0.22)", "rgba(125, 91, 32, 0.1)");
+    drawGear(WIDTH - 68, 68, 52, 41, 12, -elapsed * 0.16, "rgba(212, 168, 79, 0.22)", "rgba(125, 91, 32, 0.1)");
+
+    // Center Compass Rose
+    drawCompassRose(WIDTH / 2, HEIGHT / 2, 118);
+
+    // Inner brass corner rivets & frame line
+    ctx.strokeStyle = "rgba(212, 168, 79, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(10, 10, WIDTH - 20, HEIGHT - 20);
+    const rivets = [
+      [18, 18],
+      [WIDTH - 18, 18],
+      [18, HEIGHT - 18],
+      [WIDTH - 18, HEIGHT - 18],
+    ];
+    for (const [rx, ry] of rivets) {
+      ctx.beginPath();
+      ctx.arc(rx, ry, 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#d4a84f";
+      ctx.fill();
+      ctx.strokeStyle = "#5c4014";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
   function drawStar(x, y, outerR, spin) {
     ctx.save();
     ctx.translate(x, y);
@@ -279,7 +478,7 @@
       ctx.lineTo(Math.cos(b) * (outerR * 0.48), Math.sin(b) * (outerR * 0.48));
     }
     ctx.closePath();
-    ctx.fillStyle = "#facc15";
+    ctx.fillStyle = "#f2cf7e";
     ctx.shadowColor = "#facc15";
     ctx.shadowBlur = 14;
     ctx.fill();
@@ -292,14 +491,17 @@
     ctx.rotate(h.rot);
     ctx.beginPath();
     ctx.moveTo(0, -h.radius);
-    ctx.lineTo(h.radius * 0.85, 0);
+    ctx.lineTo(h.radius * 0.82, 0);
     ctx.lineTo(0, h.radius);
-    ctx.lineTo(-h.radius * 0.85, 0);
+    ctx.lineTo(-h.radius * 0.82, 0);
     ctx.closePath();
-    ctx.fillStyle = "#f43f5e";
+    ctx.fillStyle = "#e11d48";
     ctx.shadowColor = "#f43f5e";
     ctx.shadowBlur = 12;
     ctx.fill();
+    ctx.strokeStyle = "#fecdd3";
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -308,58 +510,40 @@
 
     ctx.save();
     ctx.translate(player.x, player.y);
-    ctx.rotate(player.angle);
 
-    // Outer glow ring
+    // Brass compass casing
     ctx.beginPath();
     ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 2.5;
-    ctx.shadowColor = "#38bdf8";
-    ctx.shadowBlur = 16;
+    ctx.fillStyle = "rgba(15, 38, 56, 0.9)";
+    ctx.strokeStyle = "#d4a84f";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "rgba(242, 207, 126, 0.55)";
+    ctx.shadowBlur = 14;
     ctx.fill();
     ctx.stroke();
 
-    // Compass needle
+    ctx.rotate(player.angle);
+    // Needle
     ctx.beginPath();
     ctx.moveTo(player.radius * 0.72, 0);
-    ctx.lineTo(-player.radius * 0.48, -player.radius * 0.42);
-    ctx.lineTo(-player.radius * 0.25, 0);
-    ctx.lineTo(-player.radius * 0.48, player.radius * 0.42);
+    ctx.lineTo(-player.radius * 0.44, -player.radius * 0.38);
+    ctx.lineTo(-player.radius * 0.22, 0);
+    ctx.lineTo(-player.radius * 0.44, player.radius * 0.38);
     ctx.closePath();
-    ctx.fillStyle = "#e0f2fe";
+    ctx.fillStyle = "#f2cf7e";
+    ctx.fill();
+
+    // Center pivot pin
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff7dc";
     ctx.fill();
 
     ctx.restore();
   }
 
   function draw() {
-    ctx.clearRect(0, 0, WIDTH, HEIGHT);
-
-    // Subtle background grid
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.05)";
-    ctx.lineWidth = 1;
-    for (let x = 40; x < WIDTH; x += 40) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, HEIGHT);
-      ctx.stroke();
-    }
-    for (let y = 40; y < HEIGHT; y += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(WIDTH, y);
-      ctx.stroke();
-    }
-
-    // Ambient background stars
-    for (const d of bgDots) {
-      ctx.fillStyle = `rgba(226, 232, 240, ${d.a})`;
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawSeaMapBackground();
 
     for (const s of stars) drawStar(s.x, s.y, s.radius, s.spin);
     for (const h of hazards) drawHazard(h);
@@ -396,6 +580,18 @@
   canvas.addEventListener("pointerdown", (e) => {
     if (state === "playing") updatePointer(e.clientX, e.clientY);
   });
+  canvas.addEventListener("touchstart", (e) => {
+    if (state === "playing" && e.touches[0]) {
+      e.preventDefault();
+      updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+  canvas.addEventListener("touchmove", (e) => {
+    if (state === "playing" && e.touches[0]) {
+      e.preventDefault();
+      updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
 
   window.addEventListener("keydown", (e) => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
