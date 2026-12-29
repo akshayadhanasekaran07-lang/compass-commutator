@@ -200,6 +200,8 @@
     jumpForce: 560,
     grounded: true,
     facing: 1,
+    scaleX: 1,
+    scaleY: 1,
   };
 
   let stars = [];
@@ -452,10 +454,15 @@
     if (jumpBufferTimer > 0 && coyoteTimer > 0) {
       player.vy = -player.jumpForce;
       player.grounded = false;
+      player.scaleX = 0.84;
+      player.scaleY = 1.18;
       coyoteTimer = 0;
       jumpBufferTimer = 0;
+      spawnParticles(player.x, player.y + player.radius, "#f5ebd1", 5);
       playTone(420, 0.1, "sine", 0.05);
     }
+
+    const wasGrounded = player.grounded;
 
     // Variable jump height when releasing jump early
     if (!wantsJump && player.vy < -220) {
@@ -494,6 +501,16 @@
       player.vy = 0;
       player.grounded = true;
     }
+
+    // Landing squash-and-stretch + dust puff + soft thud
+    if (!wasGrounded && player.grounded) {
+      player.scaleX = 1.18;
+      player.scaleY = 0.82;
+      spawnParticles(player.x, player.y + player.radius, "#d4a84f", 6);
+      playTone(140, 0.06, "triangle", 0.04);
+    }
+    player.scaleX += (1 - player.scaleX) * (1 - Math.exp(-14 * dt));
+    player.scaleY += (1 - player.scaleY) * (1 - Math.exp(-14 * dt));
 
     // Improved solid crate obstacle collisions (top, bottom, left, right)
     for (const ob of getCurrentLevel().obstacles) {
@@ -1007,7 +1024,7 @@
     ctx.fill();
     ctx.restore();
 
-    ctx.scale(player.facing, 1);
+    ctx.scale(player.facing * player.scaleX, player.scaleY);
 
     // Boots / legs
     const swing = player.grounded ? Math.sin(elapsed * 14) * (player.vx !== 0 ? 5 : 0) : 4;
