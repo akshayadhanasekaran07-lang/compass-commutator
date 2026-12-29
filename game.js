@@ -81,6 +81,13 @@
     { x: 520, y: GROUND_Y - 275, w: 140, h: 16 },
   ];
 
+  const COMPASS_POS = { x: WIDTH - 64, y: 64 };
+  const DEVICES = [
+    { id: "dynamo", x: 76, y: 74, label: "DYNAMO" },
+    { id: "relay", x: 400, y: 64, label: "RELAY" },
+    { id: "lamp", x: 76, y: GROUND_Y - 46, label: "BEACON" },
+  ];
+
   const keys = new Set();
   const touchInput = { left: false, right: false, jumpQueued: false };
 
@@ -869,8 +876,90 @@
     ctx.restore();
   }
 
+  function drawElectricalConnections() {
+    const wireColor = needleFlipped ? "#fb923c" : "#38bdf8";
+    const glowColor = needleFlipped ? "rgba(251, 146, 60, 0.75)" : "rgba(56, 189, 248, 0.75)";
+    const dir = needleFlipped ? -1 : 1;
+
+    // Cable segments: Compass -> Relay -> Dynamo -> Beacon
+    const cables = [
+      { from: COMPASS_POS, to: DEVICES[1] },
+      { from: DEVICES[1], to: DEVICES[0] },
+      { from: DEVICES[0], to: DEVICES[2] },
+    ];
+
+    // Base copper cables
+    for (const c of cables) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(c.from.x, c.from.y);
+      ctx.lineTo(c.to.x, c.to.y);
+      ctx.strokeStyle = "rgba(180, 130, 60, 0.55)";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Inner live wire
+      ctx.beginPath();
+      ctx.moveTo(c.from.x, c.from.y);
+      ctx.lineTo(c.to.x, c.to.y);
+      ctx.strokeStyle = wireColor;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([8, 14]);
+      ctx.lineDashOffset = -elapsed * 65 * dir;
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = 8;
+      ctx.stroke();
+      ctx.restore();
+
+      // Traveling energy pulse orb
+      const t = ((elapsed * 0.48 * dir) % 1 + 1) % 1;
+      const px = c.from.x + (c.to.x - c.from.x) * t;
+      const py = c.from.y + (c.to.y - c.from.y) * t;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff7dc";
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = 12;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Draw mechanical electrical devices
+    for (const d of DEVICES) {
+      ctx.save();
+      ctx.translate(d.x, d.y);
+
+      // Brass housing
+      ctx.fillStyle = "#10283b";
+      ctx.strokeStyle = "#d4a84f";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing indicator core
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fillStyle = wireColor;
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = 12;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Label
+      ctx.fillStyle = "rgba(245, 235, 209, 0.78)";
+      ctx.font = "bold 8px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(d.label, 0, 26);
+      ctx.restore();
+    }
+  }
+
   function draw() {
     drawSeaMapBackground();
+    drawElectricalConnections();
     drawPlatforms();
 
     for (const s of stars) drawStar(s.x, s.y, s.radius, s.spin);
