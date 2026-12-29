@@ -25,6 +25,7 @@
   const startLevelBtn = document.getElementById("startLevelBtn");
   const instPlayBtn = document.getElementById("instPlayBtn");
   const statusActionBtn = document.getElementById("statusActionBtn");
+  const statusRestartBtn = document.getElementById("statusRestartBtn");
   const statusMenuBtn = document.getElementById("statusMenuBtn");
   const hudPauseBtn = document.getElementById("hudPauseBtn");
   const leftBtn = document.getElementById("leftBtn");
@@ -1622,6 +1623,7 @@
   levelBackBtn.addEventListener("click", () => showPanel(menuPanel));
   instBackBtn.addEventListener("click", () => showPanel(menuPanel));
   statusMenuBtn.addEventListener("click", goToMenu);
+  statusRestartBtn.addEventListener("click", startGame);
   hudPauseBtn.addEventListener("click", togglePause);
 
   levelCards.forEach((card) => {
