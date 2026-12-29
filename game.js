@@ -56,6 +56,10 @@
 
   const GROUND_Y = HEIGHT - 54;
   const GRAVITY = 1280;
+  const COYOTE_TIME = 0.12;
+  const JUMP_BUFFER_TIME = 0.12;
+  let coyoteTimer = 0;
+  let jumpBufferTimer = 0;
 
   const LEVELS = [
     {
@@ -261,6 +265,8 @@
     touchInput.left = false;
     touchInput.right = false;
     touchInput.jumpQueued = false;
+    coyoteTimer = 0;
+    jumpBufferTimer = 0;
     resetCompassTargets();
     resetStorms();
     updateHud();
@@ -398,16 +404,36 @@
 
     const wantsJump =
       keys.has("ArrowUp") || keys.has("KeyW") || keys.has("Space") || touchInput.jumpQueued;
-    if (wantsJump && player.grounded) {
+    if (wantsJump) {
+      jumpBufferTimer = JUMP_BUFFER_TIME;
+      touchInput.jumpQueued = false;
+    } else if (jumpBufferTimer > 0) {
+      jumpBufferTimer -= dt;
+    }
+
+    if (player.grounded) {
+      coyoteTimer = COYOTE_TIME;
+    } else if (coyoteTimer > 0) {
+      coyoteTimer -= dt;
+    }
+
+    if (jumpBufferTimer > 0 && coyoteTimer > 0) {
       player.vy = -player.jumpForce;
       player.grounded = false;
-      touchInput.jumpQueued = false;
+      coyoteTimer = 0;
+      jumpBufferTimer = 0;
       playTone(420, 0.1, "sine", 0.05);
     }
 
-    const prevBottom = player.y + player.radius;
+    // Variable jump height when releasing jump early
+    if (!wantsJump && player.vy < -220) {
+      player.vy += GRAVITY * 0.9 * dt;
+    }
 
-    player.vy += GRAVITY * dt;
+    const prevBottom = player.y + player.radius;
+    const prevTop = player.y - player.radius;
+
+    player.vy = Math.min(player.vy + GRAVITY * dt, 920);
     player.x += player.vx * dt;
     player.y += player.vy * dt;
 
@@ -420,9 +446,9 @@
       const nextBottom = player.y + player.radius;
       for (const plat of getCurrentLevel().platforms) {
         const withinX =
-          player.x + player.radius * 0.6 > plat.x &&
-          player.x - player.radius * 0.6 < plat.x + plat.w;
-        if (withinX && prevBottom <= plat.y + 8 && nextBottom >= plat.y) {
+          player.x + player.radius * 0.68 > plat.x &&
+          player.x - player.radius * 0.68 < plat.x + plat.w;
+        if (withinX && prevBottom <= plat.y + 10 && nextBottom >= plat.y) {
           player.y = plat.y - player.radius;
           player.vy = 0;
           player.grounded = true;
@@ -437,23 +463,26 @@
       player.grounded = true;
     }
 
-    // Solid crate obstacle collisions
+    // Improved solid crate obstacle collisions (top, bottom, left, right)
     for (const ob of getCurrentLevel().obstacles) {
       const closestX = Math.max(ob.x, Math.min(player.x, ob.x + ob.w));
       const closestY = Math.max(ob.y, Math.min(player.y, ob.y + ob.h));
       const dx = player.x - closestX;
       const dy = player.y - closestY;
       if (dx * dx + dy * dy < player.radius * player.radius) {
-        if (prevBottom <= ob.y + 8 && player.vy >= 0) {
+        if (prevBottom <= ob.y + 10 && player.vy >= 0) {
           player.y = ob.y - player.radius;
           player.vy = 0;
           player.grounded = true;
+        } else if (prevTop >= ob.y + ob.h - 10 && player.vy < 0) {
+          player.y = ob.y + ob.h + player.radius;
+          player.vy = 0;
         } else if (player.x < ob.x + ob.w / 2) {
           player.x = ob.x - player.radius;
-          player.vx = 0;
+          if (player.vx > 0) player.vx = 0;
         } else {
           player.x = ob.x + ob.w + player.radius;
-          player.vx = 0;
+          if (player.vx < 0) player.vx = 0;
         }
       }
     }
