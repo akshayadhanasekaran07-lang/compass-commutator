@@ -523,14 +523,23 @@ kbd {
   border-color: var(--brass-bright);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 680px) {
   .game-shell {
     padding: 8px;
     gap: 8px;
   }
 
   .hud {
-    padding: 7px 12px;
+    padding: 7px 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+  }
+
+  .stats {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 12px;
   }
 
   .controls-bar > span:nth-child(2) {

@@ -302,6 +302,7 @@
     touchInput.jumpQueued = false;
     coyoteTimer = 0;
     jumpBufferTimer = 0;
+    needleFlipped = false;
     resetCompassTargets();
     resetStorms();
     updateHud();
