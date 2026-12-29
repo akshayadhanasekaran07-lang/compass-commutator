@@ -35,11 +35,71 @@
         <canvas id="gameCanvas" width="800" height="520" aria-label="Game canvas"></canvas>
 
         <div class="overlay" id="overlay">
-          <div class="panel">
-            <h2 id="overlayTitle">Compass Catcher</h2>
-            <p id="overlayMessage">Collect the golden stars and dodge the red shards.</p>
+          <!-- Main Menu -->
+          <div class="panel" id="menuPanel">
+            <div class="menu-emblem" aria-hidden="true">🧭</div>
+            <h2>Compass Catcher</h2>
+            <p class="subtitle">Chart your course across the open sea.</p>
+            <div class="menu-buttons">
+              <button id="playBtn" class="btn-primary" type="button">▶ Play</button>
+              <button id="levelSelectBtn" class="btn-secondary" type="button">🗺 Level Select</button>
+              <button id="instructionsBtn" class="btn-secondary" type="button">📜 Instructions</button>
+            </div>
+            <p class="nav-legend" aria-hidden="true">⚓ Calm · 🧭 Steer · ✦ Collect · ⚠ Dodge</p>
+          </div>
+
+          <!-- Level Select -->
+          <div class="panel" id="levelPanel" hidden>
+            <div class="panel-header">
+              <button id="levelBackBtn" class="icon-btn" type="button" aria-label="Back to menu">← Menu</button>
+              <h2>Level Select</h2>
+            </div>
+            <p class="subtitle">Choose your sea chart difficulty.</p>
+            <div class="level-grid" id="levelGrid">
+              <button class="level-card selected" data-level="0" type="button">
+                <span class="level-icon">⚓</span>
+                <span class="level-name">Calm Waters</span>
+                <span class="level-desc">Gentle currents</span>
+              </button>
+              <button class="level-card" data-level="1" type="button">
+                <span class="level-icon">🌬</span>
+                <span class="level-name">Trade Winds</span>
+                <span class="level-desc">Faster hazards</span>
+              </button>
+              <button class="level-card" data-level="2" type="button">
+                <span class="level-icon">⛈</span>
+                <span class="level-name">Tempest Sea</span>
+                <span class="level-desc">High-speed storm</span>
+              </button>
+            </div>
+            <button id="startLevelBtn" class="btn-primary" type="button">▶ Set Sail</button>
+          </div>
+
+          <!-- Instructions -->
+          <div class="panel" id="instructionsPanel" hidden>
+            <div class="panel-header">
+              <button id="instBackBtn" class="icon-btn" type="button" aria-label="Back to menu">← Menu</button>
+              <h2>Instructions</h2>
+            </div>
+            <ul class="instructions-list">
+              <li><span>🧭</span><span>Move with <strong>Arrow Keys</strong>, <strong>WASD</strong>, mouse, or touch drag.</span></li>
+              <li><span>✦</span><span>Collect <strong>golden stars</strong> to earn +10 points each.</span></li>
+              <li><span>⚠</span><span>Dodge <strong>red shards</strong> — each hit costs 1 life.</span></li>
+              <li><span>⏸</span><span>Press <strong>Space</strong> or <strong>P</strong> to pause the voyage.</span></li>
+            </ul>
+            <button id="instPlayBtn" class="btn-primary" type="button">▶ Play Now</button>
+          </div>
+
+          <!-- Pause / Game Over -->
+          <div class="panel" id="statusPanel" hidden>
+            <div class="menu-emblem" id="statusEmblem" aria-hidden="true">⏸</div>
+            <h2 id="overlayTitle">Paused</h2>
+            <p id="overlayMessage">Take a breather. Tap Resume or press Space to continue.</p>
             <p class="overlay-score" id="overlayScore" hidden></p>
-            <button id="startBtn" type="button">Start Game</button>
+            <div class="menu-buttons">
+              <button id="statusActionBtn" class="btn-primary" type="button">Resume</button>
+              <button id="statusMenuBtn" class="btn-secondary" type="button">⌂ Main Menu</button>
+            </div>
           </div>
         </div>
       </div>

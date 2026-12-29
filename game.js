@@ -6,11 +6,32 @@
   const bestEl = document.getElementById("best");
   const livesEl = document.getElementById("lives");
   const overlay = document.getElementById("overlay");
+  const menuPanel = document.getElementById("menuPanel");
+  const levelPanel = document.getElementById("levelPanel");
+  const instructionsPanel = document.getElementById("instructionsPanel");
+  const statusPanel = document.getElementById("statusPanel");
+  const statusEmblem = document.getElementById("statusEmblem");
   const overlayTitle = document.getElementById("overlayTitle");
   const overlayMessage = document.getElementById("overlayMessage");
   const overlayScore = document.getElementById("overlayScore");
-  const startBtn = document.getElementById("startBtn");
+  const playBtn = document.getElementById("playBtn");
+  const levelSelectBtn = document.getElementById("levelSelectBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const levelBackBtn = document.getElementById("levelBackBtn");
+  const instBackBtn = document.getElementById("instBackBtn");
+  const startLevelBtn = document.getElementById("startLevelBtn");
+  const instPlayBtn = document.getElementById("instPlayBtn");
+  const statusActionBtn = document.getElementById("statusActionBtn");
+  const statusMenuBtn = document.getElementById("statusMenuBtn");
+  const levelCards = Array.from(document.querySelectorAll(".level-card"));
   const muteBtn = document.getElementById("muteBtn");
+
+  const LEVELS = [
+    { name: "Calm Waters", starSpeed: 115, hazardSpeed: 135, starRate: 0.95, hazardRate: 1.15 },
+    { name: "Trade Winds", starSpeed: 145, hazardSpeed: 180, starRate: 0.82, hazardRate: 0.88 },
+    { name: "Tempest Sea", starSpeed: 175, hazardSpeed: 230, starRate: 0.72, hazardRate: 0.65 },
+  ];
+  let selectedLevel = 0;
 
   const WIDTH = canvas.width;
   const HEIGHT = canvas.height;
@@ -87,17 +108,31 @@
     updateHud();
   }
 
-  function showOverlay(title, message, buttonText, finalScoreText = "") {
+  function showPanel(panel) {
+    [menuPanel, levelPanel, instructionsPanel, statusPanel].forEach((p) => {
+      p.hidden = p !== panel;
+    });
+    overlay.classList.remove("hidden");
+  }
+
+  function showOverlay(title, message, buttonText, finalScoreText = "", emblem = "⏸") {
+    statusEmblem.textContent = emblem;
     overlayTitle.textContent = title;
     overlayMessage.textContent = message;
-    startBtn.textContent = buttonText;
+    statusActionBtn.textContent = buttonText;
     if (finalScoreText) {
       overlayScore.textContent = finalScoreText;
       overlayScore.hidden = false;
     } else {
       overlayScore.hidden = true;
     }
-    overlay.classList.remove("hidden");
+    showPanel(statusPanel);
+  }
+
+  function goToMenu() {
+    state = "menu";
+    resetGame();
+    showPanel(menuPanel);
   }
 
   function hideOverlay() {
@@ -138,22 +173,24 @@
   }
 
   function spawnStar() {
+    const lvl = LEVELS[selectedLevel];
     stars.push({
       x: 34 + Math.random() * (WIDTH - 68),
       y: -22,
       radius: 13,
-      speed: 120 + Math.random() * 60 + Math.min(score * 1.15, 140),
+      speed: lvl.starSpeed + Math.random() * 55 + Math.min(score * 1.15, 140),
       spin: Math.random() * Math.PI * 2,
     });
   }
 
   function spawnHazard() {
+    const lvl = LEVELS[selectedLevel];
     const size = 14 + Math.random() * 8;
     hazards.push({
       x: 34 + Math.random() * (WIDTH - 68),
       y: -26,
       radius: size,
-      speed: 145 + Math.random() * 75 + Math.min(score * 1.65, 220),
+      speed: lvl.hazardSpeed + Math.random() * 70 + Math.min(score * 1.65, 220),
       rot: Math.random() * Math.PI,
       rotSpeed: (Math.random() - 0.5) * 4,
     });
@@ -196,13 +233,13 @@
     starTimer -= dt;
     if (starTimer <= 0) {
       spawnStar();
-      starTimer = Math.max(0.45, 0.95 - score * 0.002);
+      starTimer = Math.max(0.42, LEVELS[selectedLevel].starRate - score * 0.002);
     }
 
     hazardTimer -= dt;
     if (hazardTimer <= 0) {
       spawnHazard();
-      hazardTimer = Math.max(0.35, 1.05 - score * 0.003);
+      hazardTimer = Math.max(0.32, LEVELS[selectedLevel].hazardRate - score * 0.003);
     }
 
     for (let i = stars.length - 1; i >= 0; i -= 1) {
@@ -246,8 +283,9 @@
           showOverlay(
             "Game Over",
             "Nice voyage! Try again to beat your best score.",
-            "Play Again",
-            `Final Score: ${score}`
+            "▶ Play Again",
+            `Final Score: ${score}`,
+            "⚓"
           );
           return;
         }
@@ -608,7 +646,23 @@
     keys.delete(e.code);
   });
 
-  startBtn.addEventListener("click", () => {
+  playBtn.addEventListener("click", startGame);
+  startLevelBtn.addEventListener("click", startGame);
+  instPlayBtn.addEventListener("click", startGame);
+  levelSelectBtn.addEventListener("click", () => showPanel(levelPanel));
+  instructionsBtn.addEventListener("click", () => showPanel(instructionsPanel));
+  levelBackBtn.addEventListener("click", () => showPanel(menuPanel));
+  instBackBtn.addEventListener("click", () => showPanel(menuPanel));
+  statusMenuBtn.addEventListener("click", goToMenu);
+
+  levelCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      selectedLevel = Number(card.dataset.level) || 0;
+      levelCards.forEach((c) => c.classList.toggle("selected", c === card));
+    });
+  });
+
+  statusActionBtn.addEventListener("click", () => {
     if (state === "paused") {
       togglePause();
     } else {
