@@ -23,8 +23,24 @@
   const instPlayBtn = document.getElementById("instPlayBtn");
   const statusActionBtn = document.getElementById("statusActionBtn");
   const statusMenuBtn = document.getElementById("statusMenuBtn");
+  const hudPauseBtn = document.getElementById("hudPauseBtn");
+  const stateBadge = document.getElementById("stateBadge");
   const levelCards = Array.from(document.querySelectorAll(".level-card"));
   const muteBtn = document.getElementById("muteBtn");
+
+  const GAME_STATES = Object.freeze({
+    MENU: "menu",
+    PLAYING: "playing",
+    PAUSED: "paused",
+    GAME_OVER: "gameover",
+  });
+
+  const STATE_LABELS = {
+    [GAME_STATES.MENU]: "Menu",
+    [GAME_STATES.PLAYING]: "Playing",
+    [GAME_STATES.PAUSED]: "Paused",
+    [GAME_STATES.GAME_OVER]: "Game Over",
+  };
 
   const LEVELS = [
     { name: "Calm Waters", starSpeed: 115, hazardSpeed: 135, starRate: 0.95, hazardRate: 1.15 },
@@ -37,7 +53,7 @@
   const HEIGHT = canvas.height;
   const BEST_KEY = "compass_catcher_best";
 
-  let state = "menu"; // menu | playing | paused | gameover
+  let state = GAME_STATES.MENU;
   let score = 0;
   let best = Number(localStorage.getItem(BEST_KEY) || 0);
   let lives = 3;
@@ -129,9 +145,16 @@
     showPanel(statusPanel);
   }
 
+  function setGameState(nextState) {
+    state = nextState;
+    document.body.dataset.gameState = nextState;
+    stateBadge.textContent = STATE_LABELS[nextState] || nextState;
+    hudPauseBtn.hidden = nextState !== GAME_STATES.PLAYING;
+  }
+
   function goToMenu() {
-    state = "menu";
     resetGame();
+    setGameState(GAME_STATES.MENU);
     showPanel(menuPanel);
   }
 
@@ -141,16 +164,16 @@
 
   function startGame() {
     resetGame();
-    state = "playing";
+    setGameState(GAME_STATES.PLAYING);
     hideOverlay();
   }
 
   function togglePause() {
-    if (state === "playing") {
-      state = "paused";
+    if (state === GAME_STATES.PLAYING) {
+      setGameState(GAME_STATES.PAUSED);
       showOverlay("Paused", "Take a breather. Tap Resume or press Space to continue.", "Resume");
-    } else if (state === "paused") {
-      state = "playing";
+    } else if (state === GAME_STATES.PAUSED) {
+      setGameState(GAME_STATES.PLAYING);
       hideOverlay();
     }
   }
@@ -279,7 +302,7 @@
         hazards.splice(i, 1);
 
         if (lives <= 0) {
-          state = "gameover";
+          setGameState(GAME_STATES.GAME_OVER);
           showOverlay(
             "Game Over",
             "Nice voyage! Try again to beat your best score.",
@@ -654,6 +677,7 @@
   levelBackBtn.addEventListener("click", () => showPanel(menuPanel));
   instBackBtn.addEventListener("click", () => showPanel(menuPanel));
   statusMenuBtn.addEventListener("click", goToMenu);
+  hudPauseBtn.addEventListener("click", togglePause);
 
   levelCards.forEach((card) => {
     card.addEventListener("click", () => {
@@ -675,6 +699,7 @@
     muteBtn.textContent = muted ? "Sound: Off" : "Sound: On";
   });
 
+  setGameState(GAME_STATES.MENU);
   updateHud();
   requestAnimationFrame(loop);
 })();

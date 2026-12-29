@@ -89,6 +89,58 @@ body {
   text-overflow: ellipsis;
 }
 
+.state-badge {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(11, 28, 42, 0.8);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+body[data-game-state="playing"] .state-badge {
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.45);
+}
+
+body[data-game-state="paused"] .state-badge {
+  color: var(--gold);
+  border-color: rgba(250, 204, 21, 0.5);
+}
+
+body[data-game-state="gameover"] .state-badge {
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.5);
+}
+
+.hud-pause-btn {
+  appearance: none;
+  background: rgba(11, 28, 42, 0.85);
+  color: var(--brass-bright);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.hud-pause-btn:hover {
+  border-color: var(--brass-bright);
+}
+
+.hud-pause-btn[hidden] {
+  display: none;
+}
+
 .stats {
   display: flex;
   align-items: center;
