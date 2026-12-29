@@ -33,7 +33,6 @@
   const frictionBtn = document.getElementById("frictionBtn");
 
   const FRICTION_MODES = [
-    { id: "normal", label: "Normal", maxSpeed: 330, accel: 2600, drag: 14 },
     { id: "high", label: "High", maxSpeed: 195, accel: 3400, drag: 30 },
     { id: "zero", label: "Zero", maxSpeed: 400, accel: 950, drag: 0.15 },
   ];
