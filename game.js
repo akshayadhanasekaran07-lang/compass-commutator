@@ -95,6 +95,18 @@
     { id: "lamp", x: 76, y: GROUND_Y - 46, label: "BEACON" },
   ];
 
+  // Solid deck obstacles (jump over them)
+  const OBSTACLES = [
+    { x: 250, y: GROUND_Y - 30, w: 34, h: 30 },
+    { x: 516, y: GROUND_Y - 30, w: 34, h: 30 },
+  ];
+
+  // Dangerous areas (electrical spike / voltage zones)
+  const DANGER_ZONES = [
+    { x: 356, y: GROUND_Y - 12, w: 88, h: 12 },
+    { x: 358, y: GROUND_Y - 188 - 10, w: 84, h: 10 },
+  ];
+
   const keys = new Set();
   const touchInput = { left: false, right: false, jumpQueued: false };
 
@@ -315,6 +327,56 @@
       player.y = GROUND_Y - player.radius;
       player.vy = 0;
       player.grounded = true;
+    }
+
+    // Solid crate obstacle collisions
+    for (const ob of OBSTACLES) {
+      const closestX = Math.max(ob.x, Math.min(player.x, ob.x + ob.w));
+      const closestY = Math.max(ob.y, Math.min(player.y, ob.y + ob.h));
+      const dx = player.x - closestX;
+      const dy = player.y - closestY;
+      if (dx * dx + dy * dy < player.radius * player.radius) {
+        if (prevBottom <= ob.y + 8 && player.vy >= 0) {
+          player.y = ob.y - player.radius;
+          player.vy = 0;
+          player.grounded = true;
+        } else if (player.x < ob.x + ob.w / 2) {
+          player.x = ob.x - player.radius;
+          player.vx = 0;
+        } else {
+          player.x = ob.x + ob.w + player.radius;
+          player.vx = 0;
+        }
+      }
+    }
+
+    // Dangerous area collisions
+    if (invulnTimer <= 0) {
+      for (const dz of DANGER_ZONES) {
+        const hitX = player.x + player.radius * 0.7 > dz.x && player.x - player.radius * 0.7 < dz.x + dz.w;
+        const hitY = player.y + player.radius > dz.y && player.y - player.radius < dz.y + dz.h;
+        if (hitX && hitY) {
+          lives -= 1;
+          invulnTimer = 1.2;
+          player.vy = -340;
+          player.grounded = false;
+          updateHud();
+          spawnParticles(player.x, player.y, "#f43f5e", 16);
+          playTone(150, 0.24, "sawtooth", 0.06);
+          if (lives <= 0) {
+            setGameState(GAME_STATES.GAME_OVER);
+            showOverlay(
+              "Game Over",
+              "Watch out for the danger zones! Try again.",
+              "▶ Play Again",
+              `Final Score: ${score}`,
+              "⚓"
+            );
+            return;
+          }
+          break;
+        }
+      }
     }
 
     // Rotate compass device needle toward the nearest golden star
@@ -1021,10 +1083,57 @@
     }
   }
 
+  function drawObstaclesAndDangers() {
+    // Solid brass-bound wooden crates
+    for (const ob of OBSTACLES) {
+      ctx.save();
+      ctx.fillStyle = "#6e471b";
+      ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+      ctx.strokeStyle = "#d4a84f";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+      ctx.beginPath();
+      ctx.moveTo(ob.x, ob.y);
+      ctx.lineTo(ob.x + ob.w, ob.y + ob.h);
+      ctx.moveTo(ob.x + ob.w, ob.y);
+      ctx.lineTo(ob.x, ob.y + ob.h);
+      ctx.strokeStyle = "rgba(212, 168, 79, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Dangerous electrical spike zones
+    const pulse = 0.65 + Math.sin(elapsed * 8) * 0.35;
+    for (const dz of DANGER_ZONES) {
+      ctx.save();
+      ctx.fillStyle = `rgba(244, 63, 94, ${0.35 * pulse})`;
+      ctx.fillRect(dz.x, dz.y - 4, dz.w, dz.h + 4);
+
+      const spikeCount = Math.floor(dz.w / 12);
+      const step = dz.w / spikeCount;
+      ctx.fillStyle = "#f43f5e";
+      ctx.strokeStyle = "#fecdd3";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < spikeCount; i += 1) {
+        const sx = dz.x + i * step;
+        ctx.beginPath();
+        ctx.moveTo(sx, dz.y + dz.h);
+        ctx.lineTo(sx + step / 2, dz.y);
+        ctx.lineTo(sx + step, dz.y + dz.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   function draw() {
     drawSeaMapBackground();
     drawElectricalConnections();
     drawPlatforms();
+    drawObstaclesAndDangers();
 
     for (const s of stars) drawStar(s.x, s.y, s.radius, s.spin);
     for (const h of hazards) drawHazard(h);
