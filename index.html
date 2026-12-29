@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compass Catcher</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Compass Catcher</h1>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="label">Score</span>
+          <span class="value" id="score">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">Best</span>
+          <span class="value" id="best">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">Lives</span>
+          <span class="value lives" id="lives">❤️❤️❤️</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="800" height="520" aria-label="Game canvas"></canvas>
+
+        <div class="overlay" id="overlay">
+          <div class="panel">
+            <h2 id="overlayTitle">Compass Catcher</h2>
+            <p id="overlayMessage">Collect the golden stars and dodge the red shards.</p>
+            <p class="overlay-score" id="overlayScore" hidden></p>
+            <button id="startBtn" type="button">Start Game</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="controls-bar">
+      <span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>WASD</kbd> / Mouse to move</span>
+      <span><kbd>Space</kbd> Pause</span>
+      <button id="muteBtn" class="ghost-btn" type="button">Sound: Off</button>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
