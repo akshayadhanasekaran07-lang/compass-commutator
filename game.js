@@ -198,6 +198,22 @@
   let stars = [];
   let hazards = [];
   let particles = [];
+  let storms = [];
+
+  function resetStorms() {
+    if (selectedLevel === 0) {
+      storms = [];
+    } else if (selectedLevel === 1) {
+      storms = [
+        { x: 260, y: GROUND_Y - 128, w: 72, h: 36, minX: 140, maxX: 588, vx: 95 },
+      ];
+    } else {
+      storms = [
+        { x: 200, y: GROUND_Y - 128, w: 76, h: 38, minX: 90, maxX: 620, vx: 130 },
+        { x: 520, y: GROUND_Y - 224, w: 68, h: 34, minX: 160, maxX: 580, vx: -155 },
+      ];
+    }
+  }
 
   bestEl.textContent = String(best);
 
@@ -246,6 +262,7 @@
     touchInput.right = false;
     touchInput.jumpQueued = false;
     resetCompassTargets();
+    resetStorms();
     updateHud();
   }
 
@@ -438,6 +455,30 @@
           player.x = ob.x + ob.w + player.radius;
           player.vx = 0;
         }
+      }
+    }
+
+    // Update moving storm obstacles (block / push player back)
+    for (const st of storms) {
+      st.x += st.vx * dt;
+      if (st.x <= st.minX) {
+        st.x = st.minX;
+        st.vx = Math.abs(st.vx);
+      } else if (st.x + st.w >= st.maxX + st.w) {
+        st.x = st.maxX;
+        st.vx = -Math.abs(st.vx);
+      }
+
+      const closestX = Math.max(st.x, Math.min(player.x, st.x + st.w));
+      const closestY = Math.max(st.y, Math.min(player.y, st.y + st.h));
+      const sdx = player.x - closestX;
+      const sdy = player.y - closestY;
+      if (sdx * sdx + sdy * sdy < player.radius * player.radius) {
+        const pushDir = player.x < st.x + st.w / 2 ? -1 : 1;
+        player.x = pushDir < 0 ? st.x - player.radius : st.x + st.w + player.radius;
+        player.vx = pushDir * 240;
+        spawnParticles(closestX, closestY, "#7dd3fc", 6);
+        playTone(120, 0.08, "sawtooth", 0.04);
       }
     }
 
@@ -1367,6 +1408,44 @@
     }
   }
 
+  function drawStorms() {
+    for (const st of storms) {
+      ctx.save();
+      const cx = st.x + st.w / 2;
+      const cy = st.y + st.h / 2;
+
+      // Dark storm glow
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(st.x, st.y, st.w, st.h, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Swirling cloud puffs
+      ctx.fillStyle = "#334155";
+      ctx.beginPath();
+      ctx.arc(cx - st.w * 0.24, cy - 2, st.h * 0.42, 0, Math.PI * 2);
+      ctx.arc(cx, cy - 7, st.h * 0.5, 0, Math.PI * 2);
+      ctx.arc(cx + st.w * 0.24, cy - 2, st.h * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crackling lightning bolt
+      if (Math.sin(elapsed * 18 + st.x * 0.1) > 0.25) {
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 3, cy + 4);
+        ctx.lineTo(cx + 4, cy + 12);
+        ctx.lineTo(cx - 2, cy + 12);
+        ctx.lineTo(cx + 3, cy + 20);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   function draw() {
     drawSeaMapBackground();
     if (getCurrentLevel().showElectricalNetwork) {
@@ -1374,6 +1453,7 @@
     }
     drawPlatforms();
     drawObstaclesAndDangers();
+    drawStorms();
     drawCompassTargets();
 
     for (const s of stars) drawStar(s.x, s.y, s.radius, s.spin);
