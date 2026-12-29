@@ -70,6 +70,7 @@
 
   const GROUND_Y = HEIGHT - 54;
   const GRAVITY = 1280;
+  let needleAngle = -Math.PI / 2;
 
   const PLATFORMS = [
     { x: 110, y: GROUND_Y - 96, w: 170, h: 18 },
@@ -293,6 +294,25 @@
       player.vy = 0;
       player.grounded = true;
     }
+
+    // Rotate compass device needle toward the nearest golden star
+    let targetAngle = -Math.PI / 2 + Math.sin(elapsed * 1.4) * 0.45;
+    if (stars.length > 0) {
+      let nearest = stars[0];
+      let bestDist = Infinity;
+      for (const s of stars) {
+        const d = Math.hypot(s.x - player.x, s.y - player.y);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = s;
+        }
+      }
+      targetAngle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+    }
+    let diff = targetAngle - needleAngle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    needleAngle += diff * (1 - Math.exp(-8 * dt));
 
     if (invulnTimer > 0) invulnTimer -= dt;
 
@@ -715,6 +735,103 @@
     }
   }
 
+  function drawCompassDevice() {
+    const cx = WIDTH - 64;
+    const cy = 64;
+    const r = 42;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Drop shadow
+    ctx.beginPath();
+    ctx.arc(2, 4, r + 4, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+    ctx.fill();
+
+    // Outer brass bezel
+    const bezelGrad = ctx.createRadialGradient(-10, -10, r * 0.2, 0, 0, r + 4);
+    bezelGrad.addColorStop(0, "#f5d78c");
+    bezelGrad.addColorStop(0.75, "#c5943a");
+    bezelGrad.addColorStop(1, "#6b4a14");
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
+    ctx.fillStyle = bezelGrad;
+    ctx.fill();
+
+    // Dial face
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 2, 0, Math.PI * 2);
+    ctx.fillStyle = "#0e2436";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(242, 207, 126, 0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Degree tick marks
+    for (let i = 0; i < 24; i += 1) {
+      const a = (i * Math.PI * 2) / 24;
+      const major = i % 6 === 0;
+      const inner = major ? r - 11 : r - 7;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+      ctx.lineTo(Math.cos(a) * (r - 3), Math.sin(a) * (r - 3));
+      ctx.strokeStyle = major ? "#f2cf7e" : "rgba(242, 207, 126, 0.45)";
+      ctx.lineWidth = major ? 1.8 : 1;
+      ctx.stroke();
+    }
+
+    // Cardinal labels
+    ctx.fillStyle = "#f5ebd1";
+    ctx.font = "bold 9px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("N", 0, -r + 16);
+    ctx.fillText("S", 0, r - 16);
+    ctx.fillText("E", r - 16, 0);
+    ctx.fillText("W", -r + 16, 0);
+
+    // Rotating needle
+    ctx.save();
+    ctx.rotate(needleAngle + Math.PI / 2);
+    // North (red) pointer
+    ctx.beginPath();
+    ctx.moveTo(0, -(r - 10));
+    ctx.lineTo(5, 0);
+    ctx.lineTo(-5, 0);
+    ctx.closePath();
+    ctx.fillStyle = "#ef4444";
+    ctx.fill();
+
+    // South (gold) pointer
+    ctx.beginPath();
+    ctx.moveTo(0, r - 12);
+    ctx.lineTo(5, 0);
+    ctx.lineTo(-5, 0);
+    ctx.closePath();
+    ctx.fillStyle = "#f2cf7e";
+    ctx.fill();
+    ctx.restore();
+
+    // Center pivot cap
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff3c4";
+    ctx.fill();
+    ctx.strokeStyle = "#7d5b20";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Subtle glass sheen
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 2, -Math.PI * 0.85, -Math.PI * 0.15);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function draw() {
     drawSeaMapBackground();
     drawPlatforms();
@@ -731,6 +848,8 @@
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    drawCompassDevice();
   }
 
   function loop(timestamp) {
