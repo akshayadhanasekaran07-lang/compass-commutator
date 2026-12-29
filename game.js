@@ -52,10 +52,66 @@
     [GAME_STATES.GAME_OVER]: "Game Over",
   };
 
+  const GROUND_Y = HEIGHT - 54;
+  const GRAVITY = 1280;
+
   const LEVELS = [
-    { name: "Calm Waters", starSpeed: 115, hazardSpeed: 135, starRate: 0.95, hazardRate: 1.15 },
-    { name: "Trade Winds", starSpeed: 145, hazardSpeed: 180, starRate: 0.82, hazardRate: 0.88 },
-    { name: "Tempest Sea", starSpeed: 175, hazardSpeed: 230, starRate: 0.72, hazardRate: 0.65 },
+    {
+      name: "Level 1 — Calm Waters",
+      starSpeed: 115,
+      hazardSpeed: 135,
+      starRate: 0.95,
+      hazardRate: 1.25,
+      showElectricalNetwork: false,
+      platforms: [
+        { x: 90, y: GROUND_Y - 82, w: 220, h: 18 },
+        { x: 490, y: GROUND_Y - 82, w: 220, h: 18 },
+        { x: 280, y: GROUND_Y - 156, w: 240, h: 18 },
+      ],
+      obstacles: [],
+      dangerZones: [],
+    },
+    {
+      name: "Level 2 — Trade Winds",
+      starSpeed: 145,
+      hazardSpeed: 180,
+      starRate: 0.82,
+      hazardRate: 0.88,
+      showElectricalNetwork: true,
+      platforms: [
+        { x: 110, y: GROUND_Y - 96, w: 170, h: 18 },
+        { x: 520, y: GROUND_Y - 96, w: 170, h: 18 },
+        { x: 300, y: GROUND_Y - 188, w: 200, h: 18 },
+      ],
+      obstacles: [
+        { x: 250, y: GROUND_Y - 30, w: 34, h: 30 },
+        { x: 516, y: GROUND_Y - 30, w: 34, h: 30 },
+      ],
+      dangerZones: [{ x: 356, y: GROUND_Y - 12, w: 88, h: 12 }],
+    },
+    {
+      name: "Level 3 — Tempest Sea",
+      starSpeed: 175,
+      hazardSpeed: 230,
+      starRate: 0.72,
+      hazardRate: 0.65,
+      showElectricalNetwork: true,
+      platforms: [
+        { x: 110, y: GROUND_Y - 96, w: 170, h: 18 },
+        { x: 520, y: GROUND_Y - 96, w: 170, h: 18 },
+        { x: 300, y: GROUND_Y - 188, w: 200, h: 18 },
+        { x: 140, y: GROUND_Y - 275, w: 140, h: 16 },
+        { x: 520, y: GROUND_Y - 275, w: 140, h: 16 },
+      ],
+      obstacles: [
+        { x: 250, y: GROUND_Y - 30, w: 34, h: 30 },
+        { x: 516, y: GROUND_Y - 30, w: 34, h: 30 },
+      ],
+      dangerZones: [
+        { x: 356, y: GROUND_Y - 12, w: 88, h: 12 },
+        { x: 358, y: GROUND_Y - 188 - 10, w: 84, h: 10 },
+      ],
+    },
   ];
   let selectedLevel = 0;
 
@@ -75,36 +131,15 @@
   let muted = true;
   let audioCtx = null;
 
-  const GROUND_Y = HEIGHT - 54;
-  const GRAVITY = 1280;
+  const getCurrentLevel = () => LEVELS[selectedLevel] || LEVELS[0];
   let needleAngle = -Math.PI / 2;
   let needleFlipped = false;
-
-  const PLATFORMS = [
-    { x: 110, y: GROUND_Y - 96, w: 170, h: 18 },
-    { x: 520, y: GROUND_Y - 96, w: 170, h: 18 },
-    { x: 300, y: GROUND_Y - 188, w: 200, h: 18 },
-    { x: 140, y: GROUND_Y - 275, w: 140, h: 16 },
-    { x: 520, y: GROUND_Y - 275, w: 140, h: 16 },
-  ];
 
   const COMPASS_POS = { x: WIDTH - 64, y: 64 };
   const DEVICES = [
     { id: "dynamo", x: 76, y: 74, label: "DYNAMO" },
     { id: "relay", x: 400, y: 64, label: "RELAY" },
     { id: "lamp", x: 76, y: GROUND_Y - 46, label: "BEACON" },
-  ];
-
-  // Solid deck obstacles (jump over them)
-  const OBSTACLES = [
-    { x: 250, y: GROUND_Y - 30, w: 34, h: 30 },
-    { x: 516, y: GROUND_Y - 30, w: 34, h: 30 },
-  ];
-
-  // Dangerous areas (electrical spike / voltage zones)
-  const DANGER_ZONES = [
-    { x: 356, y: GROUND_Y - 12, w: 88, h: 12 },
-    { x: 358, y: GROUND_Y - 188 - 10, w: 84, h: 10 },
   ];
 
   const keys = new Set();
@@ -310,7 +345,7 @@
     // One-way platform collisions (land on top when falling)
     if (player.vy >= 0) {
       const nextBottom = player.y + player.radius;
-      for (const plat of PLATFORMS) {
+      for (const plat of getCurrentLevel().platforms) {
         const withinX =
           player.x + player.radius * 0.6 > plat.x &&
           player.x - player.radius * 0.6 < plat.x + plat.w;
@@ -330,7 +365,7 @@
     }
 
     // Solid crate obstacle collisions
-    for (const ob of OBSTACLES) {
+    for (const ob of getCurrentLevel().obstacles) {
       const closestX = Math.max(ob.x, Math.min(player.x, ob.x + ob.w));
       const closestY = Math.max(ob.y, Math.min(player.y, ob.y + ob.h));
       const dx = player.x - closestX;
@@ -352,7 +387,7 @@
 
     // Dangerous area collisions
     if (invulnTimer <= 0) {
-      for (const dz of DANGER_ZONES) {
+      for (const dz of getCurrentLevel().dangerZones) {
         const hitX = player.x + player.radius * 0.7 > dz.x && player.x - player.radius * 0.7 < dz.x + dz.w;
         const hitY = player.y + player.radius > dz.y && player.y - player.radius < dz.y + dz.h;
         if (hitX && hitY) {
@@ -838,7 +873,7 @@
   }
 
   function drawPlatforms() {
-    for (const plat of PLATFORMS) {
+    for (const plat of getCurrentLevel().platforms) {
       ctx.save();
       // Drop shadow
       ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
@@ -1084,8 +1119,9 @@
   }
 
   function drawObstaclesAndDangers() {
+    const level = getCurrentLevel();
     // Solid brass-bound wooden crates
-    for (const ob of OBSTACLES) {
+    for (const ob of level.obstacles) {
       ctx.save();
       ctx.fillStyle = "#6e471b";
       ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
@@ -1105,7 +1141,7 @@
 
     // Dangerous electrical spike zones
     const pulse = 0.65 + Math.sin(elapsed * 8) * 0.35;
-    for (const dz of DANGER_ZONES) {
+    for (const dz of level.dangerZones) {
       ctx.save();
       ctx.fillStyle = `rgba(244, 63, 94, ${0.35 * pulse})`;
       ctx.fillRect(dz.x, dz.y - 4, dz.w, dz.h + 4);
@@ -1131,7 +1167,9 @@
 
   function draw() {
     drawSeaMapBackground();
-    drawElectricalConnections();
+    if (getCurrentLevel().showElectricalNetwork) {
+      drawElectricalConnections();
+    }
     drawPlatforms();
     drawObstaclesAndDangers();
 
